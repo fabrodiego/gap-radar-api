@@ -1,0 +1,39 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="GapRadar">
+    <title>GapRadar</title>
+    
+    <defs>
+        
+    <filter id="radarGlow" x="-25%" y="-25%" width="150%" height="150%">
+        <feGaussianBlur stdDeviation="8.0" result="blur" />
+        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+
+        <linearGradient id="sweepGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.42"/>
+            <stop offset="100%" stop-color="#00F2FE" stop-opacity="0.04"/>
+        </linearGradient>
+    </defs>
+    <rect width="512" height="512" rx="116" fill="#061116" stroke="#00F2FE" stroke-opacity="0.24" stroke-width="8"/>
+    <g>
+        <!-- Outer & Inner Radar Rings -->
+        <circle cx="256" cy="256" r="164" fill="none" stroke="#00F2FE" stroke-width="26" stroke-opacity="0.9"/>
+        <circle cx="256" cy="256" r="92" fill="none" stroke="#00F2FE" stroke-width="17" stroke-opacity="0.45" stroke-dasharray="28 18"/>
+        
+        <!-- Radar Sweep Cone -->
+        <path d="M 256,256 L 256,92 A 164,164 0 0,1 398,174 Z" fill="url(#sweepGrad)"/>
+        <line x1="256" y1="256" x2="398" y2="174" stroke="#2DD4BF" stroke-width="18" stroke-linecap="round" filter="url(#radarGlow)"/>
+
+        <!-- Center Hub -->
+        <circle cx="256" cy="256" r="24" fill="#2DD4BF" filter="url(#radarGlow)"/>
+
+        <!-- Job Match Pin -->
+        <path d="M 332,126 C 362,126 386,150 386,180 C 386,218 332,262 332,262 C 332,262 278,218 278,180 C 278,150 302,126 332,126 Z" 
+              fill="#061116" stroke="#2DD4BF" stroke-width="18" stroke-linejoin="round" filter="url(#radarGlow)"/>
+        <circle cx="332" cy="178" r="18" fill="#2DD4BF"/>
+    
+        <circle cx="166" cy="330" r="14" fill="#2DD4BF" filter="url(#radarGlow)"/>
+        <circle cx="166" cy="330" r="26" fill="none" stroke="#2DD4BF" stroke-width="5" opacity="0.5"/>
+    </g>
+</svg>
+            

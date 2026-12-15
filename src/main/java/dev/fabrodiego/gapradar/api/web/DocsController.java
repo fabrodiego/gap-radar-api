@@ -1,6 +1,10 @@
 package dev.fabrodiego.gapradar.api.web;
 
+import java.io.IOException;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -18,6 +22,7 @@ public class DocsController {
               <meta charset="utf-8" />
               <meta name="viewport" content="width=device-width, initial-scale=1" />
               <title>GapRadar API</title>
+              <link rel="icon" type="image/svg+xml" href="/docs/favicon.svg" />
               <link rel="stylesheet" href="/swagger-ui/swagger-ui.css" />
             </head>
             <body>
@@ -40,4 +45,12 @@ public class DocsController {
     public String docs() {
         return PAGINA;
     }
+
+    /** Favicon do GapRadar na documentação. Fica sob /docs porque o domínio da API só roteia /api, /docs e o Swagger. */
+    @GetMapping(value = "/docs/favicon.svg", produces = "image/svg+xml")
+    public ResponseEntity<byte[]> favicon() throws IOException {
+        byte[] svg = new ClassPathResource("docs/favicon.svg").getContentAsByteArray();
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(7))).body(svg);
+    }
+
 }

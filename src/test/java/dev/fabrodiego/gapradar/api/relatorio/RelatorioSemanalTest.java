@@ -22,7 +22,7 @@ class RelatorioSemanalTest {
 
     static Vaga v(String id, List<String> obrig, List<String> desej, Faixa faixa, List<String> faltando, String quando) {
         return new Vaga(id, "gupy", "Dev " + id, "E", "", "", "remoto", "https://x/" + id, "", null,
-                Instant.parse(quando), obrig, desej, faixa, faltando, Status.NOVA, Segmento.DEV, true);
+                Instant.parse(quando), obrig, desej, faixa, faltando, Status.NOVA, Segmento.PROGRAMACAO, true);
     }
 
     List<Vaga> vagas = List.of(
