@@ -24,7 +24,7 @@ const dataLonga = (iso: string) =>
 
 export function PainelVaga({ vaga, onMudou, onAbriuSite }: Props) {
   const [erro, setErro] = useState<string | null>(null)
-  const [descricaoAberta, setDescricaoAberta] = useState(false)
+  const [descricaoAberta, setDescricaoAberta] = useState(true)
   const [etapas, setEtapas] = useState<Etapa[]>([])
 
   useEffect(() => {

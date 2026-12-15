@@ -1,32 +1,33 @@
 :root {
-  --fundo: #e6ebf1;
-  --folha: #ffffff;
-  --tinta: #16223a;
-  --tinta-suave: #56637c;
-  --linha: #d4dbe5;
-  --radar: #5fd3a8;
-  --combina: #1b7356;
-  --combina-claro: #e3f4ec;
-  --parcial: #9a6110;
-  --parcial-claro: #fbf0dc;
-  --fora: #737d90;
-  --fora-claro: #eef0f4;
-  --erro: #b3261e;
-  --erro-claro: #fde8e6;
-  /* superfícies escuras fixas (topo, botão principal, selos) e o que vai escrito sobre elas */
-  --forte: #16223a;
-  --sobre-radar: #16223a;
-  --sobre-combina: #ffffff;
-  --realce: #e4ecff;
-  --realce-texto: #24407a;
-  --hover: #f5f7fa;
-  --campo: #fbfcfd;
-  --campo-leitura: #f7f9fb;
-  --barra-fora: #b3bbc9;
-  --tracejado: #b8c2d1;
-  --raia-candidatado-clara: #e4e9f2;
-  --encerrada: #eeeeee;
-  color-scheme: light;
+  --fundo: #07090d;
+  --folha: #0f151d;
+  --tinta: #e8f1f5;
+  --tinta-suave: #9fb3bf;
+  --linha: #1f2a36;
+  --radar: #22d3ee;
+  --radar-forte: #06b6d4;
+  --glow: 0 0 0 1px rgba(34, 211, 238, 0.35), 0 0 18px rgba(34, 211, 238, 0.18);
+  --combina: #34d399;
+  --combina-claro: #0e2a22;
+  --parcial: #fbbf24;
+  --parcial-claro: #2e2410;
+  --fora: #94a3b0;
+  --fora-claro: #141c26;
+  --erro: #f87171;
+  --erro-claro: #331618;
+  --forte: #0b1219;
+  --sobre-radar: #031a1f;
+  --sobre-combina: #04231a;
+  --realce: #0c2a33;
+  --realce-texto: #67e8f9;
+  --hover: #141d28;
+  --campo: #0b1118;
+  --campo-leitura: #0b1118;
+  --barra-fora: #3a4a5a;
+  --tracejado: #2c3a48;
+  --raia-candidatado-clara: #121b26;
+  --encerrada: #1a2430;
+  color-scheme: dark;
 
   --titulo: 'Bricolage Grotesque', 'Segoe UI', sans-serif;
   --texto: 'Atkinson Hyperlegible', 'Segoe UI', sans-serif;
@@ -41,33 +42,7 @@
 
 /* ---------- modo escuro ---------- */
 
-:root[data-tema='escuro'] {
-  --fundo: #0e1420;
-  --folha: #172033;
-  --tinta: #e6ebf4;
-  --tinta-suave: #a1aec6;
-  --linha: #2c3852;
-  --combina: #4fc79c;
-  --combina-claro: #11352a;
-  --parcial: #e3aa4b;
-  --parcial-claro: #3a2c10;
-  --fora: #8d98ad;
-  --fora-claro: #232d43;
-  --erro: #ff9a90;
-  --erro-claro: #3d1b19;
-  --forte: #202d4b;
-  --sobre-combina: #06231a;
-  --realce: #1d2c52;
-  --realce-texto: #adc3f7;
-  --hover: #1d2840;
-  --campo: #121a2b;
-  --campo-leitura: #121a2b;
-  --barra-fora: #56617a;
-  --tracejado: #3d4968;
-  --raia-candidatado-clara: #232d43;
-  --encerrada: #2a3550;
-  color-scheme: dark;
-}
+
 
 * {
   box-sizing: border-box;
@@ -1231,4 +1206,97 @@ code {
 .trilha-nota {
   margin: 0.4rem 0 0;
   max-width: 52ch;
+}
+
+/* ---------- feed por segmento ---------- */
+.segmentos {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 0.25rem 0.25rem 0.6rem;
+  margin: 0 -0.25rem 0.75rem;
+  scrollbar-width: thin;
+}
+.segmentos button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--folha);
+  color: var(--tinta);
+  cursor: pointer;
+}
+.segmentos button:hover {
+  background: var(--hover);
+}
+.segmentos button[aria-selected='true'] {
+  border-color: var(--radar);
+  color: var(--radar);
+  box-shadow: var(--glow);
+}
+.segmentos .badge {
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--realce);
+  color: var(--realce-texto);
+  font-size: 0.8rem;
+  text-align: center;
+}
+.linha-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+}
+.chip {
+  padding: 0 0.5rem;
+  border: 1px solid var(--linha);
+  border-radius: 4px;
+  font-size: 0.78rem;
+  color: var(--tinta-suave);
+}
+.chip-match {
+  border-color: var(--radar-forte);
+  color: var(--radar);
+  background: var(--realce);
+}
+.linha {
+  border-radius: 8px;
+}
+.painel-fechar {
+  display: none;
+}
+@media (max-width: 960px) {
+  .coluna-painel {
+    display: none;
+  }
+  .coluna-painel.aberto {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    max-height: none;
+    border-radius: 0;
+    overflow-y: auto;
+  }
+  .painel-fechar {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    width: 100%;
+    min-height: 48px;
+    border: 0;
+    border-bottom: 1px solid var(--linha);
+    background: var(--forte);
+    color: var(--radar);
+    text-align: left;
+    padding: 0 1rem;
+    cursor: pointer;
+  }
 }
