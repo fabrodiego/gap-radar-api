@@ -1,0 +1,9 @@
+dados/
+.env
+*.db
+target/
+node_modules/
+frontend/dist/
+.superpowers/
+backend/src/main/resources/static/
+perfil.yaml

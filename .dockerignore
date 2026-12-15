@@ -1,0 +1,9 @@
+.git
+.github
+**/node_modules
+**/target
+frontend/dist
+backend/src/main/resources/static
+perfil.yaml
+.env
+*.md
