@@ -72,6 +72,14 @@ export interface MatchDetalhe {
 /** Nota mínima para dizer que a pessoa dá match com a vaga. */
 export const NOTA_MATCH = 60
 
+export interface Dashboard {
+  vagasPorSegmento: { segmento: string; total: number }[]
+  match: { DIEGO: number; RAFAEL: number; AMBOS: number; NENHUM: number }
+  topGaps: Record<'DIEGO' | 'RAFAEL', { skill: string; vagas: number }[]>
+  candidaturas: Record<'DIEGO' | 'RAFAEL', { iniciadas: number; concluidas: number }>
+  novasPorDia: { dia: string; total: number }[]
+}
+
 export type Segmento = 'DEV' | 'DADOS' | 'QA' | 'ANALISTA_SISTEMAS' | 'DEVOPS' | 'INFRA' | 'OUTRO'
 
 export type Trilha = 'dev' | 'devops'
@@ -231,6 +239,7 @@ export const api = {
     pedir<Candidatura>(`/api/vagas/${id}/candidaturas/${p}/iniciar`, { method: 'POST' }),
   concluirCandidatura: (id: string, p: string) =>
     pedir<Candidatura>(`/api/vagas/${id}/candidaturas/${p}/concluir`, { method: 'POST' }),
+  dashboard: (dias: number) => pedir<Dashboard>(`/api/dashboard?dias=${dias}`),
   segmentos: () => pedir<Record<string, number>>('/api/vagas/segmentos'),
   vagas: () => pedir<Vaga[]>('/api/vagas'),
   detalhe: (id: string) =>
