@@ -71,6 +71,12 @@ public class PessoaService {
                 (Instant) linha[3], datas.get(TipoTexto.CURRICULO), datas.get(TipoTexto.LINKEDIN_PDF));
     }
 
+    /** O texto guardado de um tipo (currículo, PDF do LinkedIn ou GitHub), se houver. */
+    public java.util.Optional<String> texto(Pessoa p, TipoTexto tipo) {
+        return jdbc.sql("SELECT texto FROM pessoa_texto WHERE pessoa=? AND tipo=?").params(p.name(), tipo.name())
+                .query(String.class).optional();
+    }
+
     /** Extrai o texto do PDF (currículo ou profile.pdf do LinkedIn) e grava, trocando o do mesmo tipo. */
     public PerfilPessoa gravarPdf(Pessoa p, TipoTexto tipo, InputStream pdf) {
         if (tipo == TipoTexto.GITHUB) {
