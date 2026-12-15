@@ -19,6 +19,9 @@ export function Perfis() {
           <CardPerfil key={p} pessoa={p} />
         ))}
       </div>
+      <button className="link sair" onClick={() => api.logout().finally(() => window.location.reload())}>
+        Sair
+      </button>
     </main>
   )
 }
