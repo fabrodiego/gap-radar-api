@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   api,
+  EVENTO_LOGIN,
   emCandidatura,
   faixaEmReais,
   foraDaBusca,
@@ -15,6 +16,7 @@ import {
 } from './api'
 import { PainelVaga } from './PainelVaga'
 import { DashboardTela } from './Dashboard'
+import { Login } from './Login'
 import { Perfis } from './Perfis'
 import { RelatorioSemana } from './RelatorioSemana'
 import { ColarVaga } from './ColarVaga'
@@ -131,6 +133,7 @@ function lerVisitaAnterior(): number | null {
 export default function App() {
   const [matchF, setMatchF] = useState<FiltroMatch>('todos')
   const [filtrosAberto, setFiltrosAberto] = useState(false)
+  const [precisaLogin, setPrecisaLogin] = useState(false)
   const [segmento, setSegmento] = useState<Segmento | 'TODAS'>('TODAS')
   const [contagem, setContagem] = useState<Record<string, number>>({})
   const [aba, setAba] = useState<Aba>('vagas')
@@ -345,7 +348,15 @@ export default function App() {
     setTodas((lista) => lista.map((x) => (x.id === v.id ? v : x)))
   }
 
+  useEffect(() => {
+    const aoPedirLogin = () => setPrecisaLogin(true)
+    window.addEventListener(EVENTO_LOGIN, aoPedirLogin)
+    return () => window.removeEventListener(EVENTO_LOGIN, aoPedirLogin)
+  }, [])
+
   const buscando = coletando || coletandoSozinho
+
+  if (precisaLogin) return <Login onEntrou={() => window.location.reload()} />
 
   return (
     <div className="app">

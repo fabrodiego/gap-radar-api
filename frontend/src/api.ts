@@ -203,11 +203,19 @@ export interface PerfilPessoa {
   linkedinPdfEm?: string | null
 }
 
+/** Disparado quando qualquer chamada da API volta 401: a tela de login assume. */
+export const EVENTO_LOGIN = 'radar:login'
+
 async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url, {
     ...init,
+    credentials: 'same-origin',
     headers: init?.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
   })
+  if (r.status === 401 && url !== '/api/login') {
+    window.dispatchEvent(new Event(EVENTO_LOGIN))
+    throw new Error('Sessão expirada. Entre de novo.')
+  }
   if (!r.ok) {
     let msg = `Erro ${r.status}`
     try {
@@ -223,6 +231,8 @@ async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  login: (senha: string) => pedir<void>('/api/login', { method: 'POST', body: JSON.stringify({ senha }) }),
+  logout: () => pedir<void>('/api/logout', { method: 'POST' }),
   perfis: () => pedir<PerfilPessoa[]>('/api/perfis'),
   perfilPessoa: (p: Pessoa) => pedir<PerfilPessoa>(`/api/perfis/${p}`),
   salvarPerfil: (p: Pessoa, d: { linkedin: string; github: string }) =>

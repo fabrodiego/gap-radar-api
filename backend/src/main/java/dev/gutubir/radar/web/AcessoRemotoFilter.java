@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.Base64;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -26,9 +27,16 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class AcessoRemotoFilter extends OncePerRequestFilter {
 
     private final Path env;
+    private final SessaoAcesso sessao;
 
-    public AcessoRemotoFilter(@Value("${radar.home:.}") String home) {
+    @Autowired
+    public AcessoRemotoFilter(@Value("${radar.home:.}") String home, SessaoAcesso sessao) {
         this.env = Path.of(home, ".env");
+        this.sessao = sessao;
+    }
+
+    public AcessoRemotoFilter(String home) {
+        this(home, new SessaoAcesso(home));
     }
 
     /** O cloudflared e outros túneis/proxies acrescentam estes cabeçalhos; o navegador local não. */
@@ -37,10 +45,23 @@ public class AcessoRemotoFilter extends OncePerRequestFilter {
                 || !"127.0.0.1".equals(req.getRemoteAddr()) && !"0:0:0:0:0:0:0:1".equals(req.getRemoteAddr());
     }
 
-    /** O health check (sonda do orquestrador, vem de fora do pod) não carrega dados e fica aberto. */
+    /**
+     * Ficam livres: o health check (sonda do orquestrador), a casca do app (página, assets, manifest, ícones) e o
+     * login/logout. Tudo isso não carrega dados pessoais; o resto exige senha quando vem de fora.
+     */
     @Override
     protected boolean shouldNotFilter(HttpServletRequest req) {
-        return req.getRequestURI().startsWith("/actuator/health");
+        return livre(req.getRequestURI());
+    }
+
+    static boolean livre(String p) {
+        if (p.contains("..") || p.contains("//")) {
+            return false;
+        }
+        return p.startsWith("/actuator/health") || p.equals("/") || p.equals("/index.html")
+                || p.startsWith("/assets/") || p.equals("/manifest.webmanifest") || p.startsWith("/favicon")
+                || p.equals("/api/login") || p.equals("/api/logout")
+                || p.indexOf('/', 1) < 0 && (p.endsWith(".png") || p.endsWith(".svg"));
     }
 
     @Override
@@ -55,9 +76,12 @@ public class AcessoRemotoFilter extends OncePerRequestFilter {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Acesso de fora desligado: falta RADAR_SENHA");
             return;
         }
-        if (!senhaCerta(req.getHeader("Authorization"), senha)) {
-            resp.setHeader("WWW-Authenticate", "Basic realm=\"Radar de Vagas\", charset=\"UTF-8\"");
-            resp.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+        if (!senhaCerta(req.getHeader("Authorization"), senha) && !sessao.cookieValido(req)) {
+            // sem WWW-Authenticate: o navegador não abre o prompt, a tela mostra o login
+            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            resp.setContentType("application/json");
+            resp.setCharacterEncoding("UTF-8");
+            resp.getWriter().write("{\"erro\":\"login\"}");
             return;
         }
         chain.doFilter(req, resp);
