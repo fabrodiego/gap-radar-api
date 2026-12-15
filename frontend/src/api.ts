@@ -50,7 +50,10 @@ export interface Vaga {
   estudando: string[]
   /** Desenvolvimento (inclui QA e dados) ou DevOps/infraestrutura: a tela mostra uma trilha por vez. */
   trilha: Trilha
+  segmento: Segmento
 }
+
+export type Segmento = 'DEV' | 'DADOS' | 'QA' | 'ANALISTA_SISTEMAS' | 'DEVOPS' | 'INFRA' | 'OUTRO'
 
 export type Trilha = 'dev' | 'devops'
 

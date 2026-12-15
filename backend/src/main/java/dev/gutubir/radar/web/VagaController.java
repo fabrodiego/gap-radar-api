@@ -10,6 +10,8 @@ import dev.gutubir.radar.perfil.PerfilService;
 import dev.gutubir.radar.salario.EstimadorSalario;
 import dev.gutubir.radar.salario.Salario;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import dev.gutubir.radar.vaga.Segmento;
+import dev.gutubir.radar.vaga.SegmentoClassifier;
 import dev.gutubir.radar.vaga.Status;
 import dev.gutubir.radar.vaga.Trilha;
 import dev.gutubir.radar.vaga.Vaga;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -37,7 +40,7 @@ public class VagaController {
 
     /** A vaga com a faixa salarial (informada ou estimada), calculada na hora: muda junto com as regras. */
     public record VagaComSalario(@JsonUnwrapped Vaga vaga, Salario salario, List<VagaRepository.OutroSite> tambemEm,
-            java.time.Instant etapaDesde, List<String> estudando, String trilha) {}
+            java.time.Instant etapaDesde, List<String> estudando, String trilha, Segmento segmento) {}
 
     private final VagaRepository repo;
     private final ColetaService coleta;
@@ -59,11 +62,18 @@ public class VagaController {
     }
 
     @GetMapping("/vagas")
-    public List<VagaComSalario> listar() {
+    public List<VagaComSalario> listar(@RequestParam(required = false) Segmento segmento) {
         var sites = repo.outrosSites();
         var desde = repo.ultimaMudancaDeEtapa();
         Perfil perfil = perfilOuNull();
-        return repo.listar().stream().map(v -> ver(v, sites.get(v.id()), desde.get(v.id()), perfil)).toList();
+        var vagas = segmento == null ? repo.listar() : repo.listar(segmento);
+        return vagas.stream().map(v -> ver(v, sites.get(v.id()), desde.get(v.id()), perfil)).toList();
+    }
+
+    /** Quantas vagas há em cada segmento. */
+    @GetMapping("/vagas/segmentos")
+    public Map<Segmento, Long> contagemPorSegmento() {
+        return repo.contarPorSegmento();
     }
 
     private VagaComSalario ver(Vaga v) {
@@ -73,7 +83,8 @@ public class VagaController {
     private VagaComSalario ver(Vaga v, List<VagaRepository.OutroSite> sites, java.time.Instant etapaDesde,
             Perfil perfil) {
         return new VagaComSalario(v, salarios.estimar(v), sites == null ? List.of() : sites, etapaDesde,
-                perfil == null ? List.of() : perfil.emEstudo(v.obrigatorias()), Trilha.de(v).chave());
+                perfil == null ? List.of() : perfil.emEstudo(v.obrigatorias()), Trilha.de(v).chave(),
+                SegmentoClassifier.classificar(v.titulo(), v.descricao()));
     }
 
     private Perfil perfilOuNull() {
