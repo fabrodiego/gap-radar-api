@@ -44,13 +44,13 @@ public class VagaRepository {
         }
         int n = jdbc.sql("""
                 INSERT INTO vaga (id, fonte, titulo, empresa, cidade, uf, modelo, url, descricao,
-                  publicada_em, coletada_em, obrigatorias, desejaveis, faixa, faltando, status, chave)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                  publicada_em, coletada_em, obrigatorias, desejaveis, faixa, faltando, status, chave, segmento)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT DO NOTHING""")
                 .params(v.id(), v.fonte(), v.titulo(), v.empresa(), v.cidade(), v.uf(), v.modelo(), v.url(),
                         v.descricao(), millis(v.publicadaEm()), millis(v.coletadaEm()), juntar(v.obrigatorias()),
                         juntar(v.desejaveis()), v.faixa() == null ? null : v.faixa().name(), juntar(v.faltando()),
-                        v.status().name(), chaveOuVazia(v))
+                        v.status().name(), chaveOuVazia(v), segmentoDe(v))
                 .update();
         return n > 0;
     }
@@ -58,10 +58,10 @@ public class VagaRepository {
     public void atualizar(Vaga v) {
         jdbc.sql("""
                 UPDATE vaga SET titulo=?, empresa=?, cidade=?, uf=?, modelo=?, descricao=?, obrigatorias=?,
-                  desejaveis=?, faixa=?, faltando=?, status=?, chave=? WHERE id=?""")
+                  desejaveis=?, faixa=?, faltando=?, status=?, chave=?, segmento=? WHERE id=?""")
                 .params(v.titulo(), v.empresa(), v.cidade(), v.uf(), v.modelo(), v.descricao(),
                         juntar(v.obrigatorias()), juntar(v.desejaveis()), v.faixa() == null ? null : v.faixa().name(),
-                        juntar(v.faltando()), v.status().name(), chaveOuVazia(v), v.id())
+                        juntar(v.faltando()), v.status().name(), chaveOuVazia(v), segmentoDe(v), v.id())
                 .update();
     }
 
@@ -72,6 +72,26 @@ public class VagaRepository {
     /** Mais recentes primeiro. */
     public List<Vaga> listar() {
         return jdbc.sql("SELECT * FROM vaga ORDER BY coletada_em DESC, publicada_em DESC").query(this::mapear).list();
+    }
+
+    /** Só as vagas do segmento. */
+    public List<Vaga> listar(Segmento segmento) {
+        return jdbc.sql("SELECT * FROM vaga WHERE segmento=? ORDER BY coletada_em DESC, publicada_em DESC")
+                .param(segmento.name()).query(this::mapear).list();
+    }
+
+    /** Quantas vagas há em cada segmento (os sem vaga ficam com 0). */
+    public Map<Segmento, Long> contarPorSegmento() {
+        Map<Segmento, Long> out = new java.util.EnumMap<>(Segmento.class);
+        for (Segmento s : Segmento.values()) {
+            out.put(s, 0L);
+        }
+        jdbc.sql("SELECT segmento, COUNT(*) AS n FROM vaga WHERE segmento IS NOT NULL GROUP BY segmento")
+                .query((rs, i) -> {
+                    out.put(Segmento.valueOf(rs.getString("segmento")), rs.getLong("n"));
+                    return 0;
+                }).list();
+        return out;
     }
 
     public List<Vaga> coletadasEntre(Instant inicio, Instant fim) {
@@ -174,6 +194,10 @@ public class VagaRepository {
                 Instant.ofEpochMilli(rs.getLong("coletada_em")), separar(rs.getString("obrigatorias")),
                 separar(rs.getString("desejaveis")), faixa == null ? null : Faixa.valueOf(faixa),
                 separar(rs.getString("faltando")), Status.valueOf(rs.getString("status")));
+    }
+
+    private static String segmentoDe(Vaga v) {
+        return SegmentoClassifier.classificar(v.titulo(), v.descricao()).name();
     }
 
     private static String chaveOuVazia(Vaga v) {
