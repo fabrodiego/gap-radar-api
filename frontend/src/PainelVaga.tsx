@@ -1,3 +1,4 @@
+import { MatchCandidaturas } from './MatchCandidaturas'
 import { useEffect, useState } from 'react'
 import {
   api,
@@ -127,6 +128,8 @@ export function PainelVaga({ vaga, onMudou, onAbriuSite }: Props) {
           )}
         </section>
       )}
+
+      <MatchCandidaturas vaga={vaga} onMudou={onMudou} />
 
       <section className="techs">
         <h3>O que a vaga pede</h3>

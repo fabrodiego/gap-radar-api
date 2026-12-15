@@ -12,12 +12,14 @@ import {
   type Trilha,
   type Vaga,
   type Segmento,
+  NOTA_MATCH,
 } from './api'
 import { PainelVaga } from './PainelVaga'
 import { Perfis } from './Perfis'
 import { RelatorioSemana } from './RelatorioSemana'
 import { ColarVaga } from './ColarVaga'
 
+type FiltroMatch = 'todos' | 'DIEGO' | 'RAFAEL' | 'ambos'
 type Aba = 'vagas' | 'relatorio' | 'perfis'
 type Local = 'todos' | 'remoto' | 'floripa' | 'gringas'
 type Ordem = 'data' | 'salario'
@@ -114,6 +116,7 @@ const SEGMENTOS: { valor: Segmento | 'TODAS'; rotulo: string }[] = [
   { valor: 'INFRA', rotulo: 'Infra' },
   { valor: 'OUTRO', rotulo: 'Outros' },
 ]
+const nomePessoa = (p: string) => (p === 'DIEGO' ? 'Diego' : 'Rafael')
 const ROTULO_NIVEL: Record<string, string> = { JUNIOR: 'Júnior', PLENO: 'Pleno', SENIOR: 'Sênior', ESTAGIO: 'Estágio' }
 
 const CHAVE_TRILHA = 'radar.trilha'
@@ -126,6 +129,7 @@ function lerVisitaAnterior(): number | null {
 }
 
 export default function App() {
+  const [matchF, setMatchF] = useState<FiltroMatch>('todos')
   const [segmento, setSegmento] = useState<Segmento | 'TODAS'>('TODAS')
   const [contagem, setContagem] = useState<Record<string, number>>({})
   const [aba, setAba] = useState<Aba>('vagas')
@@ -248,6 +252,10 @@ export default function App() {
     return vagas
       .filter((v) => {
         if (emCandidatura(v.status)) return false
+        if (matchF !== 'todos') {
+          const da = (p: string) => (v.match ?? []).some((m) => m.pessoa === p && m.nota >= NOTA_MATCH)
+          if (matchF === 'ambos' ? !(da('DIEGO') && da('RAFAEL')) : !da(matchF)) return false
+        }
         if (segmento !== 'TODAS' && v.segmento !== segmento) return false
         if (!mostrarDescartadas && foraDaBusca(v.status)) return false
         if (!mostrarAntigas && antiga(v)) return false
@@ -266,7 +274,7 @@ export default function App() {
           ? b.salario.max - a.salario.max || dataParaOrdem(b) - dataParaOrdem(a)
           : dataParaOrdem(b) - dataParaOrdem(a),
       )
-  }, [vagas, segmento, busca, soHoje, soNovas, local, fonte, ordem, mostrarDescartadas, mostrarAntigas, ehNova])
+  }, [vagas, matchF, segmento, busca, soHoje, soNovas, local, fonte, ordem, mostrarDescartadas, mostrarAntigas, ehNova])
   const qtdAntigas = vagas.filter((v) => antiga(v) && !foraDaBusca(v.status)).length
   const qtdNovas = vagas.filter((v) => ehNova(v) && !antiga(v)).length
 
@@ -318,16 +326,22 @@ export default function App() {
             {[v.fonte, ...v.tambemEm.map((o) => o.fonte)].filter((f, i, a) => a.indexOf(f) === i).join(', ')}
           </span>
           <IdadeVaga publicadaEm={v.publicadaEm} coletadaEm={v.coletadaEm} />
-          {(v.salario.nivel || (v.match && v.match.length > 0)) && (
-            <span className="linha-chips">
-              {v.salario.nivel && <span className="chip">{ROTULO_NIVEL[v.salario.nivel.toUpperCase()] ?? v.salario.nivel}</span>}
-              {v.match?.map((m) => (
-                <span key={m.pessoa} className="chip chip-match">
-                  {m.pessoa === 'DIEGO' ? 'Diego' : 'Rafael'} {m.nota}
-                </span>
-              ))}
-            </span>
-          )}
+          <span className="linha-chips">
+            {v.salario.nivel && <span className="chip">{ROTULO_NIVEL[v.salario.nivel.toUpperCase()] ?? v.salario.nivel}</span>}
+            {v.match?.map((m) => (
+              <span key={m.pessoa} className={`chip chip-match ${m.nota >= NOTA_MATCH ? '' : 'chip-fraco'}`}>
+                {nomePessoa(m.pessoa)} {m.nota}
+              </span>
+            ))}
+            {v.match?.length === 2 && v.match.every((m) => m.nota >= NOTA_MATCH) && (
+              <span className="chip chip-ambos">Match dos dois</span>
+            )}
+            {v.candidaturas?.map((c) => (
+              <span key={c.pessoa} className="chip chip-cand">
+                {nomePessoa(c.pessoa)}: {c.status === 'CONCLUIDA' ? 'concluída' : 'iniciada'}
+              </span>
+            ))}
+          </span>
           <span className="linha-salario">
             {faixaEmReais(v.salario)}
             {v.salario.informado ? ' (informado na vaga)' : ` (estimativa ${v.salario.nivel.toLowerCase()})`}
@@ -489,6 +503,25 @@ export default function App() {
                     className={`atalho ${local === valor ? 'ligado' : ''}`}
                     aria-pressed={local === valor}
                     onClick={() => setLocal(valor)}
+                  >
+                    {rotulo}
+                  </button>
+                ))}
+              </div>
+              <div className="atalhos" role="group" aria-label="Match">
+                {(
+                  [
+                    ['todos', 'Match: todos'],
+                    ['DIEGO', 'Diego'],
+                    ['RAFAEL', 'Rafael'],
+                    ['ambos', 'Ambos'],
+                  ] as [FiltroMatch, string][]
+                ).map(([valor, rotulo]) => (
+                  <button
+                    key={valor}
+                    className={`atalho ${matchF === valor ? 'ligado' : ''}`}
+                    aria-pressed={matchF === valor}
+                    onClick={() => setMatchF(valor)}
                   >
                     {rotulo}
                   </button>

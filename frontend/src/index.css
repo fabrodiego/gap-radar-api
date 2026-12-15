@@ -1344,3 +1344,44 @@ ul.linha-chips {
   padding: 0;
   margin: 0.25rem 0 0;
 }
+
+/* ---------- match e candidaturas ---------- */
+.chip-fraco {
+  border-color: var(--linha);
+  background: transparent;
+  color: var(--tinta-suave);
+}
+.chip-ambos {
+  border-color: var(--combina);
+  color: var(--combina);
+  background: var(--combina-claro);
+}
+.chip-cand {
+  border-color: var(--parcial);
+  color: var(--parcial);
+}
+.match-bloco {
+  padding: 0 1rem 1rem;
+}
+.match-frase {
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--radar);
+  background: var(--realce);
+}
+.match-colunas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+.match-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+}
+.match-col .btn {
+  min-height: 44px;
+}
