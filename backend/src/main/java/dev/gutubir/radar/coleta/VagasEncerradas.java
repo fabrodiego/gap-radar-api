@@ -28,7 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Confere se as vagas em que você ainda não se candidatou continuam publicadas, e marca como Encerrada as que a
  * empresa tirou do ar. Só onde o site diz isso com clareza (Gupy, InHire, Greenhouse, Lever, Trampos, GitHub);
- * nos outros (LinkedIn, Indeed, Programathor...) a vaga fica como está. Cada vaga é conferida no máximo a cada 3 dias.
+ * nos outros (LinkedIn, Indeed, Programathor...) a vaga fica como está. Cada vaga é conferida no máximo a cada ciclo de 8h.
  */
 @Component
 public class VagasEncerradas {
@@ -43,7 +43,7 @@ public class VagasEncerradas {
     }
 
     static final int POR_VEZ = 60;
-    static final Duration DE_NOVO = Duration.ofDays(3);
+    static final Duration DE_NOVO = Duration.ofHours(7);
 
     private static final Logger log = LoggerFactory.getLogger(VagasEncerradas.class);
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -60,6 +60,7 @@ public class VagasEncerradas {
     private final Etapas etapas;
     private final Http http;
     private final long pausaMs;
+    private volatile int ultimas;
 
     @Autowired
     public VagasEncerradas(VagaRepository repo, Etapas etapas) {
@@ -78,6 +79,7 @@ public class VagasEncerradas {
         Instant agora = Instant.now();
         List<Vaga> lista = repo.paraConferir(agora.minus(DE_NOVO), POR_VEZ);
         int encerradas = 0;
+        ultimas = lista.size();
         for (Vaga v : lista) {
             Situacao s;
             try {
@@ -86,7 +88,7 @@ public class VagasEncerradas {
                 Thread.currentThread().interrupt();
                 break;
             } catch (Exception e) {
-                s = Situacao.NAO_SEI; // sem internet ou site fora do ar: tenta de novo daqui a 3 dias
+                s = Situacao.NAO_SEI; // sem internet ou site fora do ar: tenta de novo no próximo ciclo
             }
             repo.marcarConferida(v.id(), agora);
             if (s == Situacao.ENCERRADA) {
@@ -98,6 +100,11 @@ public class VagasEncerradas {
             log.info("Vagas encerradas: conferi {}, {} saíram do ar", lista.size(), encerradas);
         }
         return encerradas;
+    }
+
+    /** Quantas vagas a última chamada de {@link #conferir()} verificou. */
+    public int ultimasVerificadas() {
+        return ultimas;
     }
 
     Situacao situacao(String url) throws IOException, InterruptedException {
