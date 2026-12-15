@@ -51,6 +51,8 @@ export interface Vaga {
   /** Desenvolvimento (inclui QA e dados) ou DevOps/infraestrutura: a tela mostra uma trilha por vez. */
   trilha: Trilha
   segmento: Segmento
+  /** Opcional: compatibilidade com as pessoas; sem o campo, nada aparece. */
+  match?: { pessoa: 'DIEGO' | 'RAFAEL'; nota: number }[]
 }
 
 export type Segmento = 'DEV' | 'DADOS' | 'QA' | 'ANALISTA_SISTEMAS' | 'DEVOPS' | 'INFRA' | 'OUTRO'
@@ -178,6 +180,7 @@ async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  segmentos: () => pedir<Record<string, number>>('/api/vagas/segmentos'),
   vagas: () => pedir<Vaga[]>('/api/vagas'),
   detalhe: (id: string) =>
     pedir<{ vaga: Vaga; etapas: Etapa[] }>(`/api/vagas/${id}`),

@@ -11,6 +11,7 @@ import {
   type ResultadoColeta,
   type Trilha,
   type Vaga,
+  type Segmento,
 } from './api'
 import { PainelVaga } from './PainelVaga'
 import { RelatorioSemana } from './RelatorioSemana'
@@ -102,18 +103,19 @@ function paraAplicarVaga(v: Vaga) {
   )
 }
 
-const CHAVE_TEMA = 'radar.tema'
-type Tema = 'claro' | 'escuro'
-
-function temaAtual(): Tema {
-  return document.documentElement.getAttribute('data-tema') === 'escuro' ? 'escuro' : 'claro'
-}
+const SEGMENTOS: { valor: Segmento | 'TODAS'; rotulo: string }[] = [
+  { valor: 'TODAS', rotulo: 'Todas' },
+  { valor: 'DEV', rotulo: 'Dev' },
+  { valor: 'DADOS', rotulo: 'Dados' },
+  { valor: 'QA', rotulo: 'QA' },
+  { valor: 'ANALISTA_SISTEMAS', rotulo: 'Analista de Sistemas' },
+  { valor: 'DEVOPS', rotulo: 'DevOps' },
+  { valor: 'INFRA', rotulo: 'Infra' },
+  { valor: 'OUTRO', rotulo: 'Outros' },
+]
+const ROTULO_NIVEL: Record<string, string> = { JUNIOR: 'Júnior', PLENO: 'Pleno', SENIOR: 'Sênior', ESTAGIO: 'Estágio' }
 
 const CHAVE_TRILHA = 'radar.trilha'
-const TRILHAS: { trilha: Trilha; titulo: string }[] = [
-  { trilha: 'dev', titulo: 'Desenvolvimento, QA e dados' },
-  { trilha: 'devops', titulo: 'DevOps e Infra' },
-]
 
 /** Lê a visita anterior e já marca esta como a última, uma vez por carregamento da página. */
 function lerVisitaAnterior(): number | null {
@@ -123,12 +125,13 @@ function lerVisitaAnterior(): number | null {
 }
 
 export default function App() {
-  const [tema, setTema] = useState<Tema>(temaAtual)
+  const [segmento, setSegmento] = useState<Segmento | 'TODAS'>('TODAS')
+  const [contagem, setContagem] = useState<Record<string, number>>({})
   const [aba, setAba] = useState<Aba>('vagas')
   const [todas, setTodas] = useState<Vaga[]>([])
-  const [trilha, setTrilha] = useState<Trilha>(() => (localStorage.getItem(CHAVE_TRILHA) === 'devops' ? 'devops' : 'dev'))
+  const [trilha] = useState<Trilha>(() => (localStorage.getItem(CHAVE_TRILHA) === 'devops' ? 'devops' : 'dev'))
   /** As trilhas nunca se misturam: a tela só trabalha com as vagas da trilha aberta. */
-  const vagas = useMemo(() => todas.filter((v) => (v.trilha ?? 'dev') === trilha), [todas, trilha])
+  const vagas = todas
   const [selecionada, setSelecionada] = useState<string | null>(null)
   const [busca, setBusca] = useState('')
   const [soHoje, setSoHoje] = useState(false)
@@ -159,6 +162,7 @@ export default function App() {
   const recarregar = useCallback(async () => {
     try {
       setTodas(await api.vagas())
+      api.segmentos().then(setContagem).catch(() => {})
       setErro(null)
     } catch (e) {
       setErro(`Não consegui falar com o Radar: ${(e as Error).message}. Ele está rodando?`)
@@ -243,6 +247,7 @@ export default function App() {
     return vagas
       .filter((v) => {
         if (emCandidatura(v.status)) return false
+        if (segmento !== 'TODAS' && v.segmento !== segmento) return false
         if (!mostrarDescartadas && foraDaBusca(v.status)) return false
         if (!mostrarAntigas && antiga(v)) return false
         if (soHoje && !hojeSP(v.coletadaEm)) return false
@@ -260,7 +265,7 @@ export default function App() {
           ? b.salario.max - a.salario.max || dataParaOrdem(b) - dataParaOrdem(a)
           : dataParaOrdem(b) - dataParaOrdem(a),
       )
-  }, [vagas, busca, soHoje, soNovas, local, fonte, ordem, mostrarDescartadas, mostrarAntigas, ehNova])
+  }, [vagas, segmento, busca, soHoje, soNovas, local, fonte, ordem, mostrarDescartadas, mostrarAntigas, ehNova])
   const qtdAntigas = vagas.filter((v) => antiga(v) && !foraDaBusca(v.status)).length
   const qtdNovas = vagas.filter((v) => ehNova(v) && !antiga(v)).length
 
@@ -271,7 +276,6 @@ export default function App() {
   const porFaixa = (f: Faixa) => visiveis.filter((v) => (v.faixa ?? 'PARCIAL') === f)
   const combinamHoje = vagas.filter((v) => v.faixa === 'COMBINA' && hojeSP(v.coletadaEm) && !foraDaBusca(v.status)).length
   const paraAplicar = vagas.filter(paraAplicarVaga).length
-  const aplicarPorTrilha = (t: Trilha) => todas.filter((v) => (v.trilha ?? 'dev') === t && paraAplicarVaga(v)).length
   const vagaAtual = vagas.find((v) => v.id === selecionada) ?? null
   const vagaPergunta = vagas.find((v) => v.id === perguntarSobre && !emCandidatura(v.status)) ?? null
   const filtrando = local !== 'todos' || fonte !== '' || soNovas || soHoje || busca.trim() !== ''
@@ -313,6 +317,16 @@ export default function App() {
             {[v.fonte, ...v.tambemEm.map((o) => o.fonte)].filter((f, i, a) => a.indexOf(f) === i).join(', ')}
           </span>
           <IdadeVaga publicadaEm={v.publicadaEm} coletadaEm={v.coletadaEm} />
+          {(v.salario.nivel || (v.match && v.match.length > 0)) && (
+            <span className="linha-chips">
+              {v.salario.nivel && <span className="chip">{ROTULO_NIVEL[v.salario.nivel.toUpperCase()] ?? v.salario.nivel}</span>}
+              {v.match?.map((m) => (
+                <span key={m.pessoa} className="chip chip-match">
+                  {m.pessoa === 'DIEGO' ? 'Diego' : 'Rafael'} {m.nota}
+                </span>
+              ))}
+            </span>
+          )}
           <span className="linha-salario">
             {faixaEmReais(v.salario)}
             {v.salario.informado ? ' (informado na vaga)' : ` (estimativa ${v.salario.nivel.toLowerCase()})`}
@@ -331,12 +345,6 @@ export default function App() {
 
   function aoMudarVaga(v: Vaga) {
     setTodas((lista) => lista.map((x) => (x.id === v.id ? v : x)))
-  }
-
-  function mudarTrilha(t: Trilha) {
-    setTrilha(t)
-    localStorage.setItem(CHAVE_TRILHA, t)
-    setSelecionada(null)
   }
 
   /** Um clique na lista (ou no painel): a vaga vai para "Já me candidatei". Dá para desfazer por alguns segundos. */
@@ -397,18 +405,6 @@ export default function App() {
           </button>
         </nav>
         <div className="acoes-topo">
-          <button
-            className="btn secundario"
-            aria-pressed={tema === 'escuro'}
-            onClick={() => {
-              const novo: Tema = tema === 'escuro' ? 'claro' : 'escuro'
-              document.documentElement.setAttribute('data-tema', novo)
-              localStorage.setItem(CHAVE_TEMA, novo)
-              setTema(novo)
-            }}
-          >
-            {tema === 'escuro' ? 'Modo claro' : 'Modo escuro'}
-          </button>
           <button className="btn secundario" onClick={() => setColando(true)}>
             Colar vaga
           </button>
@@ -427,34 +423,30 @@ export default function App() {
       {aba === 'vagas' ? (
         <main className="mesa">
           <section className="coluna-lista">
-            <div className="trilhas" role="group" aria-label="Trilha de vagas">
-              {TRILHAS.map(({ trilha: t, titulo }) => (
-                <button
-                  key={t}
-                  className={`trilha ${trilha === t ? 'ligada' : ''}`}
-                  aria-pressed={trilha === t}
-                  onClick={() => mudarTrilha(t)}
-                >
-                  {titulo} <span className="contagem">{aplicarPorTrilha(t)}</span>
-                </button>
-              ))}
+            <div className="segmentos" role="tablist" aria-label="Segmento da vaga">
+              {SEGMENTOS.map(({ valor, rotulo }) => {
+                const n = valor === 'TODAS' ? Object.values(contagem).reduce((a, b) => a + b, 0) : contagem[valor]
+                return (
+                  <button
+                    key={valor}
+                    role="tab"
+                    aria-selected={segmento === valor}
+                    onClick={() => setSegmento(valor)}
+                  >
+                    {rotulo}
+                    {n !== undefined && <span className="badge">{n}</span>}
+                  </button>
+                )
+              })}
             </div>
             <div className="abertura">
               <h1>
-                {trilha === 'devops'
-                  ? 'Trilha DevOps e Infra'
-                  : combinamHoje === 0
+                {combinamHoje === 0
                   ? 'Nenhuma vaga nova combinando hoje.'
                   : combinamHoje === 1
                     ? 'Uma vaga nova combina com você hoje.'
                     : `${combinamHoje} vagas novas combinam com você hoje.`}
               </h1>
-              {trilha === 'devops' && (
-                <p className="nota trilha-nota">
-                  Vagas júnior de DevOps, cloud e infraestrutura. Ficam separadas das de desenvolvimento e não geram
-                  aviso no celular.
-                </p>
-              )}
               {qtdNovas > 0 && (
                 <p className="novidades">
                   <span className="selo-nova">{qtdNovas}</span>
@@ -607,7 +599,7 @@ export default function App() {
                 use “Colar vaga”.
               </p>
               <ul>
-                {links.filter((l) => (l.trilha ?? 'dev') === trilha).map((l) => (
+                {links.map((l) => (
                   <li key={l.url}>
                     <a href={l.url} target="_blank" rel="noreferrer">
                       {l.rotulo}
@@ -618,7 +610,12 @@ export default function App() {
             </section>
           </section>
 
-          <aside className="coluna-painel" aria-live="polite">
+          <aside className={`coluna-painel ${vagaAtual ? 'aberto' : ''}`} aria-live="polite">
+            {vagaAtual && (
+              <button className="painel-fechar" onClick={() => setSelecionada(null)}>
+                ← Voltar para as vagas
+              </button>
+            )}
             {vagaAtual ? (
               <PainelVaga
                 key={vagaAtual.id}
