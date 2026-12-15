@@ -61,6 +61,8 @@ public class AcessoRemotoFilter extends OncePerRequestFilter {
         return p.startsWith("/actuator/health") || p.equals("/") || p.equals("/index.html")
                 || p.startsWith("/assets/") || p.equals("/manifest.webmanifest") || p.startsWith("/favicon")
                 || p.equals("/api/login") || p.equals("/api/logout")
+                // documentação da API: só descreve os endpoints, que continuam exigindo login
+                || p.equals("/docs") || p.startsWith("/docs/") || p.startsWith("/swagger-ui/") || p.startsWith("/v3/api-docs")
                 || p.indexOf('/', 1) < 0 && (p.endsWith(".png") || p.endsWith(".svg"));
     }
 
