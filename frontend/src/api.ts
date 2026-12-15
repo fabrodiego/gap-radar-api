@@ -53,7 +53,24 @@ export interface Vaga {
   segmento: Segmento
   /** Opcional: compatibilidade com as pessoas; sem o campo, nada aparece. */
   match?: { pessoa: 'DIEGO' | 'RAFAEL'; nota: number }[]
+  candidaturas?: { pessoa: 'DIEGO' | 'RAFAEL'; status: StatusCandidatura }[]
 }
+
+export type StatusCandidatura = 'INICIADA' | 'CONCLUIDA'
+export interface Candidatura {
+  pessoa: 'DIEGO' | 'RAFAEL'
+  status: StatusCandidatura
+  iniciadaEm: string
+  concluidaEm?: string
+}
+export interface MatchDetalhe {
+  pessoa: 'DIEGO' | 'RAFAEL'
+  nota: number
+  atende: string[]
+  faltam: string[]
+}
+/** Nota mínima para dizer que a pessoa dá match com a vaga. */
+export const NOTA_MATCH = 60
 
 export type Segmento = 'DEV' | 'DADOS' | 'QA' | 'ANALISTA_SISTEMAS' | 'DEVOPS' | 'INFRA' | 'OUTRO'
 
@@ -208,6 +225,12 @@ export const api = {
     f.append('tipo', tipo)
     return pedir<PerfilPessoa | undefined>(`/api/perfis/${p}/curriculo`, { method: 'POST', body: f })
   },
+  matchVaga: (id: string) => pedir<MatchDetalhe[]>(`/api/vagas/${id}/match`),
+  candidaturas: (id: string) => pedir<Candidatura[]>(`/api/vagas/${id}/candidaturas`),
+  iniciarCandidatura: (id: string, p: string) =>
+    pedir<Candidatura>(`/api/vagas/${id}/candidaturas/${p}/iniciar`, { method: 'POST' }),
+  concluirCandidatura: (id: string, p: string) =>
+    pedir<Candidatura>(`/api/vagas/${id}/candidaturas/${p}/concluir`, { method: 'POST' }),
   segmentos: () => pedir<Record<string, number>>('/api/vagas/segmentos'),
   vagas: () => pedir<Vaga[]>('/api/vagas'),
   detalhe: (id: string) =>
