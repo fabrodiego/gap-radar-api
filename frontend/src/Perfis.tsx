@@ -84,7 +84,7 @@ function CardPerfil({ pessoa }: { pessoa: Pessoa }) {
             <label htmlFor={`li-${id}`}>LinkedIn</label>
             <input id={`li-${id}`} type="url" value={linkedin} onChange={(e) => setLinkedin(e.target.value)} placeholder="https://linkedin.com/in/…" />
             <label htmlFor={`gh-${id}`}>GitHub</label>
-            <input id={`gh-${id}`} type="url" value={github} onChange={(e) => setGithub(e.target.value)} placeholder="https://github.com/…" />
+            <input id={`gh-${id}`} type="text" autoCapitalize="none" autoCorrect="off" value={github} onChange={(e) => setGithub(e.target.value)} placeholder="usuário ou link do perfil" />
             <button className="btn primario" type="submit" disabled={ocupado}>
               {ocupado ? 'Salvando…' : 'Salvar'}
             </button>
