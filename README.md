@@ -42,6 +42,6 @@ Testes: `./mvnw test` (H2 em modo PostgreSQL, com uma fixture do schema `coleta`
 
 ## Autores
 
-Projeto desenvolvido em conjunto por **Diego Fabro** e **Rafael Gutubir**.
+Projeto desenvolvido em conjunto por **[Diego Fabro](https://github.com/fabrodiego)** e **[Rafael Gutubir](https://github.com/gutubir)**.
 
-A base original — a coleta de vagas, a classificação por perfil e a própria ideia do radar — foi criada pelo **Rafael Gutubir**. A partir dela, evoluímos juntos o projeto para o GapRadar: separamos em API, collector e front, adicionamos os perfis e o match de cada um, as candidaturas com PDF para ATS e o dashboard, e passamos a rodar tudo em containers.
+A base original — a coleta de vagas, a classificação por perfil e a própria ideia do radar — foi criada pelo **[Rafael Gutubir](https://github.com/gutubir)**. A partir dela, evoluímos juntos o projeto para o GapRadar: separamos em API, collector e front, adicionamos os perfis e o match de cada um, as candidaturas com PDF para ATS e o dashboard, e passamos a rodar tudo em containers.
