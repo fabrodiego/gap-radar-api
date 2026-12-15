@@ -160,10 +160,28 @@ export interface PerfilInfo {
   }
 }
 
+export type Pessoa = 'DIEGO' | 'RAFAEL'
+export type OrigemSkill = 'CURRICULO' | 'LINKEDIN_PDF' | 'GITHUB'
+export interface SkillPerfil {
+  nome: string
+  origem: OrigemSkill
+}
+export interface PerfilPessoa {
+  pessoa?: Pessoa
+  nome: string
+  linkedin: string | null
+  github: string | null
+  skills: SkillPerfil[]
+  atualizadoEm: string | null
+  /** Datas dos últimos envios de PDF, se o backend informar. */
+  curriculoEm?: string | null
+  linkedinPdfEm?: string | null
+}
+
 async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url, {
     ...init,
-    headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
+    headers: init?.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
   })
   if (!r.ok) {
     let msg = `Erro ${r.status}`
@@ -180,6 +198,16 @@ async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  perfis: () => pedir<PerfilPessoa[]>('/api/perfis'),
+  perfilPessoa: (p: Pessoa) => pedir<PerfilPessoa>(`/api/perfis/${p}`),
+  salvarPerfil: (p: Pessoa, d: { linkedin: string; github: string }) =>
+    pedir<PerfilPessoa>(`/api/perfis/${p}`, { method: 'PUT', body: JSON.stringify(d) }),
+  enviarPdf: (p: Pessoa, tipo: 'CURRICULO' | 'LINKEDIN_PDF', arquivo: File) => {
+    const f = new FormData()
+    f.append('arquivo', arquivo)
+    f.append('tipo', tipo)
+    return pedir<PerfilPessoa | undefined>(`/api/perfis/${p}/curriculo`, { method: 'POST', body: f })
+  },
   segmentos: () => pedir<Record<string, number>>('/api/vagas/segmentos'),
   vagas: () => pedir<Vaga[]>('/api/vagas'),
   detalhe: (id: string) =>
