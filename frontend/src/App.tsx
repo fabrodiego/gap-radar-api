@@ -14,10 +14,11 @@ import {
   type Segmento,
 } from './api'
 import { PainelVaga } from './PainelVaga'
+import { Perfis } from './Perfis'
 import { RelatorioSemana } from './RelatorioSemana'
 import { ColarVaga } from './ColarVaga'
 
-type Aba = 'vagas' | 'relatorio'
+type Aba = 'vagas' | 'relatorio' | 'perfis'
 type Local = 'todos' | 'remoto' | 'floripa' | 'gringas'
 type Ordem = 'data' | 'salario'
 
@@ -403,6 +404,9 @@ export default function App() {
           <button className={aba === 'relatorio' ? 'ativa' : ''} onClick={() => setAba('relatorio')}>
             Relatório da semana
           </button>
+          <button className={aba === 'perfis' ? 'ativa' : ''} onClick={() => setAba('perfis')}>
+            Perfis
+          </button>
         </nav>
         <div className="acoes-topo">
           <button className="btn secundario" onClick={() => setColando(true)}>
@@ -632,6 +636,8 @@ export default function App() {
             )}
           </aside>
         </main>
+      ) : aba === 'perfis' ? (
+        <Perfis />
       ) : (
         <RelatorioSemana trilha={trilha} />
       )}

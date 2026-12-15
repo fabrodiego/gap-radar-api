@@ -1300,3 +1300,47 @@ code {
     cursor: pointer;
   }
 }
+
+/* ---------- perfis ---------- */
+.perfis {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+.perfis-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+}
+.card-perfil {
+  background: var(--folha);
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  padding: 1rem;
+}
+.perfil-form,
+.perfil-uploads {
+  display: grid;
+  gap: 0.4rem;
+  margin: 1rem 0;
+}
+.perfil-form input,
+.perfil-uploads input {
+  min-height: 44px;
+  width: 100%;
+}
+.perfil-form button {
+  min-height: 44px;
+  margin-top: 0.4rem;
+}
+.perfil-erro {
+  color: var(--erro);
+}
+.perfil-ok {
+  color: var(--combina);
+}
+ul.linha-chips {
+  list-style: none;
+  padding: 0;
+  margin: 0.25rem 0 0;
+}
