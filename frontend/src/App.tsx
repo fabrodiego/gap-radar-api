@@ -15,12 +15,13 @@ import {
   NOTA_MATCH,
 } from './api'
 import { PainelVaga } from './PainelVaga'
+import { DashboardTela } from './Dashboard'
 import { Perfis } from './Perfis'
 import { RelatorioSemana } from './RelatorioSemana'
 import { ColarVaga } from './ColarVaga'
 
 type FiltroMatch = 'todos' | 'DIEGO' | 'RAFAEL' | 'ambos'
-type Aba = 'vagas' | 'relatorio' | 'perfis'
+type Aba = 'vagas' | 'relatorio' | 'perfis' | 'dashboard'
 type Local = 'todos' | 'remoto' | 'floripa' | 'gringas'
 type Ordem = 'data' | 'salario'
 
@@ -415,6 +416,9 @@ export default function App() {
           <button className={aba === 'vagas' ? 'ativa' : ''} onClick={() => setAba('vagas')}>
             Vagas
           </button>
+          <button className={aba === 'dashboard' ? 'ativa' : ''} onClick={() => setAba('dashboard')}>
+            Dashboard
+          </button>
           <button className={aba === 'relatorio' ? 'ativa' : ''} onClick={() => setAba('relatorio')}>
             Relatório da semana
           </button>
@@ -669,6 +673,8 @@ export default function App() {
             )}
           </aside>
         </main>
+      ) : aba === 'dashboard' ? (
+        <DashboardTela />
       ) : aba === 'perfis' ? (
         <Perfis />
       ) : (
