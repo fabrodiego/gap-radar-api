@@ -1,23 +1,26 @@
-# Radar de Vagas
+# GapRadar API
 
-Projeto meu para coletar vagas de TI, classificar pelo meu perfil e acompanhar candidaturas. Esta é a base: coleta vagas de várias fontes (Gupy, InHire, Greenhouse, Lever, Enlizt e outras), guarda no Postgres, mostra numa tela em React e filtra só o que é **remoto ou da Grande Florianópolis**, nos níveis **estágio, júnior e pleno**.
+API do GapRadar: perfis (DIEGO e RAFAEL), match das vagas com as skills de cada um, candidaturas com PDF para ATS, dashboard, relatório semanal e login por cookie. A coleta de vagas não é daqui: é do **collector**, e a tela é do **front** (repos separados).
+
+## Como funciona
+
+- Lê as vagas de `coleta.vaga` (somente leitura, schema do collector) e guarda o que é do usuário no schema `app` (migrations Flyway): situação da vaga, etapas, perfis e candidaturas.
+- Faixa, salário estimado e match são calculados na leitura. O `perfil.yaml` continua como configuração do filtro de faixa.
+- "Buscar agora", o status da coleta e "Colar vaga" são repassados ao collector (`COLLECTOR_URL`, header `X-Collector-Token`).
 
 ## Como rodar
 
-Precisa de Java 17, Node 20 e um Postgres.
+Precisa de Java 17 e um Postgres com os schemas `coleta` (criado pelo collector) e `app` (criado por esta API).
 
 ```bash
-# frontend (o build vai para backend/src/main/resources/static)
-cd frontend && npm ci && npm run build
-
-# backend (variáveis de ambiente DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD)
-cd ../backend && ./mvnw spring-boot:run
+# variáveis: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, RADAR_SENHA, COLLECTOR_URL, COLLECTOR_TOKEN
+./mvnw spring-boot:run
 ```
 
-A tela abre em http://localhost:8080 e o health fica em `/actuator/health`. O schema é criado pelo Flyway. Acesso que não vem do próprio computador exige a variável `RADAR_SENHA`.
+O health fica em `/actuator/health`. Acesso que não vem do próprio computador exige login (`POST /api/login` com a `RADAR_SENHA`).
 
-Testes: `cd backend && ./mvnw test` (usa H2 em modo PostgreSQL). Imagem: `docker build -t radar-vagas .`
+Testes: `./mvnw test` (H2 em modo PostgreSQL, com uma fixture do schema `coleta`). Imagem: `docker build -t gap-radar-api .`
 
 ## Créditos
 
-A base original (coleta, classificação e tela) é do Rafael, que é o autor do projeto de origem. Aqui eu adaptei para Postgres e para rodar em container.
+A base original do projeto (coleta, classificação por perfil e a ideia do radar) é do **Rafael**, autor do projeto de origem. Aqui eu adaptei, separei em API, collector e front e passei a rodar em container.

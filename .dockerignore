@@ -1,9 +1,6 @@
 .git
 .github
-**/node_modules
-**/target
-frontend/dist
-backend/src/main/resources/static
+target
 perfil.yaml
 .env
 *.md

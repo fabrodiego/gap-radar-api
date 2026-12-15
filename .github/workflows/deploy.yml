@@ -8,12 +8,12 @@ permissions:
   contents: read
   packages: write
 env:
-  IMAGEM: ghcr.io/fabrodiego/radar-vagas
-  NAMESPACE: radar-vagas
-  DEPLOYMENT: radar-vagas
+  IMAGEM: ghcr.io/fabrodiego/gap-radar-api
+  NAMESPACE: gap-radar-api
+  DEPLOYMENT: gap-radar-api
 jobs:
   build-e-deploy:
-    runs-on: [self-hosted, radar-vagas]
+    runs-on: [self-hosted, gap-radar-api]
     steps:
       - uses: actions/checkout@v5
       - uses: docker/login-action@v3
