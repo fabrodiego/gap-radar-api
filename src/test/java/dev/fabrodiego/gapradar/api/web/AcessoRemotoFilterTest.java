@@ -55,4 +55,13 @@ class AcessoRemotoFilterTest {
         deOutraMaquina.setRemoteAddr("192.168.0.20");
         assertThat(status(f, deOutraMaquina)).isEqualTo(401);
     }
+
+    @Test
+    void documentacaoDaApiFicaLivreMasEndpointsNao() {
+        assertThat(AcessoRemotoFilter.livre("/docs")).isTrue();
+        assertThat(AcessoRemotoFilter.livre("/swagger-ui/index.html")).isTrue();
+        assertThat(AcessoRemotoFilter.livre("/v3/api-docs")).isTrue();
+        assertThat(AcessoRemotoFilter.livre("/api/vagas")).isFalse();
+        assertThat(AcessoRemotoFilter.livre("/docs/../api/vagas")).isFalse();
+    }
 }
