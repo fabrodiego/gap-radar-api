@@ -5,7 +5,6 @@ import {
   faixaEmReais,
   foraDaBusca,
   textoFalta,
-  type Faixa,
   type LinkBusca,
   type PerfilInfo,
   type ResultadoColeta,
@@ -23,13 +22,24 @@ import { ColarVaga } from './ColarVaga'
 type FiltroMatch = 'todos' | 'DIEGO' | 'RAFAEL' | 'ambos'
 type Aba = 'vagas' | 'relatorio' | 'perfis' | 'dashboard'
 type Local = 'todos' | 'remoto' | 'floripa' | 'gringas'
-type Ordem = 'data' | 'salario'
+type Ordem = 'nota' | 'data' | 'salario'
 
-const FAIXAS: { faixa: Faixa; titulo: string; dica: string }[] = [
-  { faixa: 'COMBINA', titulo: 'Combinam com você', dica: 'Você tem o que a vaga pede.' },
-  { faixa: 'PARCIAL', titulo: 'Quase lá', dica: 'Falta uma ou duas coisas.' },
-  { faixa: 'FORA', titulo: 'Fora do seu perfil', dica: 'Servem para o relatório da semana.' },
+
+type Grupo = 'DOIS' | 'DIEGO' | 'RAFAEL' | 'NENHUM'
+const GRUPOS: { grupo: Grupo; titulo: string; dica: string; classe: string }[] = [
+  { grupo: 'DOIS', titulo: 'Match dos dois', dica: 'Diego e Rafael com nota 60 ou mais.', classe: 'combina' },
+  { grupo: 'DIEGO', titulo: 'Só Diego', dica: 'Só o Diego chega a 60.', classe: 'parcial' },
+  { grupo: 'RAFAEL', titulo: 'Só Rafael', dica: 'Só o Rafael chega a 60.', classe: 'parcial' },
+  { grupo: 'NENHUM', titulo: 'Sem match', dica: 'Nenhum dos dois chega a 60.', classe: 'fora' },
 ]
+const notaDe = (v: Vaga, p: string) => v.match?.find((m) => m.pessoa === p)?.nota ?? 0
+function grupoDe(v: Vaga): Grupo {
+  const d = notaDe(v, 'DIEGO') >= NOTA_MATCH
+  const r = notaDe(v, 'RAFAEL') >= NOTA_MATCH
+  return d && r ? 'DOIS' : d ? 'DIEGO' : r ? 'RAFAEL' : 'NENHUM'
+}
+const notaGrupo = (v: Vaga, g: Grupo) =>
+  g === 'DOIS' ? notaDe(v, 'DIEGO') + notaDe(v, 'RAFAEL') : g === 'DIEGO' ? notaDe(v, 'DIEGO') : g === 'RAFAEL' ? notaDe(v, 'RAFAEL') : Math.max(notaDe(v, 'DIEGO'), notaDe(v, 'RAFAEL'))
 
 const ROTULO_MODELO = { remoto: 'Remoto', hibrido: 'Híbrido', presencial: 'Presencial', exterior: 'Remoto no exterior' }
 
@@ -134,10 +144,10 @@ export default function App() {
   const [soNovas, setSoNovas] = useState(false)
   const [local, setLocal] = useState<Local>('todos')
   const [fonte, setFonte] = useState('')
-  const [ordem, setOrdem] = useState<Ordem>('data')
+  const [ordem, setOrdem] = useState<Ordem>('nota')
   const [mostrarDescartadas, setMostrarDescartadas] = useState(false)
   const [mostrarAntigas, setMostrarAntigas] = useState(false)
-  const [foraAberto, setForaAberto] = useState(false)
+  const [semMatchAberto, setSemMatchAberto] = useState(false)
   const [candidatadasAberto, setCandidatadasAberto] = useState(false)
   const [coleta, setColeta] = useState<ResultadoColeta | null>(null)
   const [coletando, setColetando] = useState(false)
@@ -148,11 +158,6 @@ export default function App() {
   const [colando, setColando] = useState(false)
   const [visitaAnterior] = useState(lerVisitaAnterior)
   const [vistas, setVistas] = useState<Set<string>>(() => new Set())
-  /** Vaga aberta no site: ao voltar para o Radar, perguntamos se você se candidatou. */
-  const abertaNoSite = useRef<{ id: string; quando: number } | null>(null)
-  const [perguntarSobre, setPerguntarSobre] = useState<string | null>(null)
-  const [desfazer, setDesfazer] = useState<{ id: string; titulo: string; anterior: Vaga['status'] } | null>(null)
-  const tempoDesfazer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const versao = useRef<string | null>(null)
 
   const recarregar = useCallback(async () => {
@@ -199,12 +204,6 @@ export default function App() {
     function aoVoltar() {
       if (document.visibilityState !== 'visible') return
       conferirNovidades()
-      const aberta = abertaNoSite.current
-      // só pergunta se você passou um tempo no site da vaga
-      if (aberta && Date.now() - aberta.quando > 5_000) {
-        abertaNoSite.current = null
-        setPerguntarSobre(aberta.id)
-      }
     }
     window.addEventListener('focus', aoVoltar)
     document.addEventListener('visibilitychange', aoVoltar)
@@ -273,10 +272,13 @@ export default function App() {
   const candidatadas = vagas
     .filter((v) => emCandidatura(v.status))
     .sort((a, b) => new Date(b.etapaDesde ?? 0).getTime() - new Date(a.etapaDesde ?? 0).getTime() || dataParaOrdem(b) - dataParaOrdem(a))
-  const porFaixa = (f: Faixa) => visiveis.filter((v) => (v.faixa ?? 'PARCIAL') === f)
-  const combinamHoje = vagas.filter((v) => v.faixa === 'COMBINA' && hojeSP(v.coletadaEm) && !foraDaBusca(v.status)).length
+  const porGrupo = (g: Grupo) => {
+    const l = visiveis.filter((v) => grupoDe(v) === g)
+    return ordem === 'nota' ? l.sort((a, b) => notaGrupo(b, g) - notaGrupo(a, g) || dataParaOrdem(b) - dataParaOrdem(a)) : l
+  }
+  const novasHoje = vagas.filter((v) => hojeSP(v.coletadaEm) && !foraDaBusca(v.status))
+  const comMatchHoje = novasHoje.filter((v) => grupoDe(v) !== 'NENHUM').length
   const vagaAtual = vagas.find((v) => v.id === selecionada) ?? null
-  const vagaPergunta = vagas.find((v) => v.id === perguntarSobre && !emCandidatura(v.status)) ?? null
   const nFiltros = [local !== 'todos', fonte !== '', soNovas, soHoje, busca.trim() !== '', matchF !== 'todos'].filter(Boolean).length
   const filtrando = local !== 'todos' || fonte !== '' || soNovas || soHoje || busca.trim() !== ''
 
@@ -289,16 +291,6 @@ export default function App() {
     const nova = ehNova(v)
     return (
       <li key={v.id} className="item-linha">
-        {!emCandidatura(v.status) && (
-          <button
-            className="marcar-candidatei"
-            onClick={() => marcarCandidatei(v)}
-            title="Marcar como candidatei"
-            aria-label={`Marcar como candidatei: ${v.titulo}`}
-          >
-            ✓
-          </button>
-        )}
         <button
           className={`linha ${selecionada === v.id ? 'sel' : ''} st-${v.status.toLowerCase()}`}
           onClick={() => abrir(v)}
@@ -351,42 +343,6 @@ export default function App() {
 
   function aoMudarVaga(v: Vaga) {
     setTodas((lista) => lista.map((x) => (x.id === v.id ? v : x)))
-  }
-
-  /** Um clique na lista (ou no painel): a vaga vai para "Já me candidatei". Dá para desfazer por alguns segundos. */
-  async function marcarCandidatei(v: Vaga) {
-    const anterior = v.status
-    try {
-      aoMudarVaga(await api.status(v.id, 'CANDIDATADO'))
-      clearTimeout(tempoDesfazer.current)
-      setDesfazer({ id: v.id, titulo: v.titulo, anterior })
-      tempoDesfazer.current = setTimeout(() => setDesfazer(null), 8_000)
-    } catch (e) {
-      setErro((e as Error).message)
-    }
-  }
-
-  async function desfazerCandidatei() {
-    const d = desfazer
-    setDesfazer(null)
-    clearTimeout(tempoDesfazer.current)
-    if (!d) return
-    try {
-      aoMudarVaga(await api.status(d.id, d.anterior))
-    } catch (e) {
-      setErro((e as Error).message)
-    }
-  }
-
-  async function responderCandidatura(sim: boolean) {
-    const v = vagaPergunta
-    setPerguntarSobre(null)
-    if (!sim || !v) return
-    try {
-      aoMudarVaga(await api.status(v.id, 'CANDIDATADO'))
-    } catch (e) {
-      setErro((e as Error).message)
-    }
   }
 
   const buscando = coletando || coletandoSozinho
@@ -460,11 +416,9 @@ export default function App() {
             </div>
             <div className="abertura">
               <h1>
-                {combinamHoje === 0
+                {novasHoje.length === 0
                   ? 'Nenhuma vaga nova hoje'
-                  : combinamHoje === 1
-                    ? '1 vaga nova hoje'
-                    : `${combinamHoje} vagas novas hoje`}
+                  : `${novasHoje.length} ${novasHoje.length === 1 ? 'vaga nova' : 'vagas novas'} hoje · ${comMatchHoje} com match`}
               </h1>
               {qtdNovas > 0 && (
                 <p className="novidades">
@@ -550,6 +504,7 @@ export default function App() {
               <label>
                 Ordenar por{' '}
                 <select value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}>
+                  <option value="nota">Maior nota</option>
                   <option value="data">Mais recentes</option>
                   <option value="salario">Maior salário</option>
                 </select>
@@ -587,19 +542,19 @@ export default function App() {
               )}
             </div>
 
-            {FAIXAS.map(({ faixa, titulo, dica }) => {
-              const lista = porFaixa(faixa)
-              const recolhida = faixa === 'FORA' && !foraAberto
+            {GRUPOS.map(({ grupo, titulo, dica, classe }) => {
+              const lista = porGrupo(grupo)
+              const recolhida = grupo === 'NENHUM' && !semMatchAberto
               return (
-                <section key={faixa} className={`raia raia-${faixa.toLowerCase()}`}>
+                <section key={grupo} className={`raia raia-${classe}`}>
                   <header className="raia-cabeca">
                     <h2>
                       {titulo} <span className="contagem">{lista.length}</span>
                     </h2>
                     <p>{dica}</p>
-                    {faixa === 'FORA' && (
-                      <button className="link" onClick={() => setForaAberto(!foraAberto)} aria-expanded={foraAberto}>
-                        {foraAberto ? 'Esconder' : 'Mostrar'}
+                    {grupo === 'NENHUM' && (
+                      <button className="link" onClick={() => setSemMatchAberto(!semMatchAberto)} aria-expanded={semMatchAberto}>
+                        {semMatchAberto ? 'Esconder' : 'Mostrar'}
                       </button>
                     )}
                   </header>
@@ -607,10 +562,8 @@ export default function App() {
                     (lista.length === 0 ? (
                       <p className="vazio">
                         {filtrando
-                          ? 'Nenhuma vaga desta faixa com esses filtros.'
-                          : faixa === 'COMBINA'
-                            ? 'Nada por aqui ainda. Clique em “Buscar vagas agora” ou cole uma vaga que você achou.'
-                            : 'Nenhuma vaga nesta faixa.'}
+                          ? 'Nenhuma vaga neste grupo com esses filtros.'
+                          : 'Nenhuma vaga neste grupo. Clique em “Buscar vagas agora” ou cole uma vaga.'}
                       </p>
                     ) : (
                       <ul className="linhas">{lista.map(linha)}</ul>
@@ -667,9 +620,7 @@ export default function App() {
                 key={vagaAtual.id}
                 vaga={vagaAtual}
                 onMudou={aoMudarVaga}
-                onAbriuSite={() => {
-                  if (!emCandidatura(vagaAtual.status)) abertaNoSite.current = { id: vagaAtual.id, quando: Date.now() }
-                }}
+                onAbriuSite={() => {}}
               />
             ) : (
               <div className="painel-vazio">
@@ -684,34 +635,6 @@ export default function App() {
         <Perfis />
       ) : (
         <RelatorioSemana trilha={trilha} />
-      )}
-
-      {vagaPergunta && (
-        <div className="pergunta-candidatura" role="dialog" aria-label="Você se candidatou?">
-          <p>
-            Você se candidatou para <strong>{vagaPergunta.titulo}</strong>
-            {vagaPergunta.empresa ? ` na ${vagaPergunta.empresa}` : ''}?
-          </p>
-          <div className="pergunta-botoes">
-            <button className="btn primario" onClick={() => responderCandidatura(true)}>
-              Sim, me candidatei
-            </button>
-            <button className="btn secundario" onClick={() => responderCandidatura(false)}>
-              Ainda não
-            </button>
-          </div>
-        </div>
-      )}
-
-      {desfazer && !vagaPergunta && (
-        <div className="aviso-desfazer" role="status">
-          <span>
-            Marquei <strong>{desfazer.titulo}</strong> como candidatei.
-          </span>
-          <button className="link" onClick={desfazerCandidatei}>
-            Desfazer
-          </button>
-        </div>
       )}
 
       {colando && (
