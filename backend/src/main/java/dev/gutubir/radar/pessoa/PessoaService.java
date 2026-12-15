@@ -98,7 +98,7 @@ public class PessoaService {
     /** Atualiza o LinkedIn (só guardado) e o usuário do GitHub; se o usuário mudou, busca linguagens e topics. */
     public PerfilPessoa atualizar(Pessoa p, String linkedin, String usuarioGithub) {
         String li = vazioParaNull(linkedin);
-        String gh = vazioParaNull(usuarioGithub);
+        String gh = usuarioDoGithub(vazioParaNull(usuarioGithub));
         if (li != null && !LINKEDIN.matcher(li).matches()) {
             throw new IllegalArgumentException("Link do LinkedIn inválido: use https://www.linkedin.com/in/...");
         }
@@ -121,6 +121,20 @@ public class PessoaService {
             }
         }
         return obter(p);
+    }
+
+    /** Aceita o usuário puro, "@usuario" ou o link do perfil (https://github.com/usuario/). */
+    static String usuarioDoGithub(String valor) {
+        if (valor == null) {
+            return null;
+        }
+        String v = valor.strip().replaceFirst("(?i)^(https?://)?(www\\.)?github\\.com/", "").replaceFirst("^@", "");
+        int barra = v.indexOf('/');
+        if (barra >= 0) {
+            v = v.substring(0, barra);
+        }
+        v = v.replaceFirst("[?#].*$", "");
+        return v.isEmpty() ? null : v;
     }
 
     private void gravarTexto(Pessoa p, TipoTexto tipo, String texto) {
