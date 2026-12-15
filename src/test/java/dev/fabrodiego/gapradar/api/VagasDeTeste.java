@@ -15,7 +15,7 @@ public final class VagasDeTeste {
             String url, String descricao, Instant publicadaEm) {
         return new Vaga(Integer.toHexString((fonte + url).hashCode()), fonte, titulo, empresa, cidade, uf, modelo, url,
                 descricao, publicadaEm, Instant.now(), java.util.List.of(), java.util.List.of(), null,
-                java.util.List.of(), null, Segmento.DEV, true);
+                java.util.List.of(), null, Segmento.PROGRAMACAO, true);
     }
 
     public static Vaga inserir(DataSource ds, Vaga v) {

@@ -88,7 +88,7 @@ public class VagaRepository {
             out.put(s, 0L);
         }
         jdbc.sql("SELECT segmento, COUNT(*) AS n FROM coleta.vaga WHERE aberta GROUP BY segmento").query((rs, i) -> {
-            out.put(Segmento.valueOf(rs.getString("segmento")), rs.getLong("n"));
+            out.put(Segmento.de(rs.getString("segmento")), rs.getLong("n"));
             return 0;
         }).list();
         return out;
@@ -171,6 +171,6 @@ public class VagaRepository {
                 rs.getString("cidade"), rs.getString("uf"), rs.getString("modelo"), rs.getString("url"),
                 rs.getString("descricao"), pubNull ? null : Instant.ofEpochMilli(pub),
                 Instant.ofEpochMilli(rs.getLong("coletada_em")), List.of(), List.of(), null, List.of(), status,
-                Segmento.valueOf(rs.getString("segmento")), aberta);
+                Segmento.de(rs.getString("segmento")), aberta);
     }
 }

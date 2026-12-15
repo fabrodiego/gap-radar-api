@@ -99,7 +99,7 @@ class ColetorControllerTest {
         coletor.idImportado = v.id();
         mvc.perform(post("/api/vagas/importar").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"texto\":\"Dev Java na Acme\"}")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.titulo").value("Dev Java")).andExpect(jsonPath("$.segmento").value("DEV"));
+                .andExpect(jsonPath("$.titulo").value("Dev Java")).andExpect(jsonPath("$.segmento").value("PROGRAMACAO"));
     }
 
     @Test
@@ -108,7 +108,7 @@ class ColetorControllerTest {
         VagasDeTeste.inserir(ds, VagasDeTeste.encerrada(VagasDeTeste.comSegmento(
                 VagasDeTeste.nova("gupy", "QA B", "E", "", "", "remoto", "https://x/b", "", null), Segmento.QA)));
         mvc.perform(get("/api/vagas")).andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].segmento").value("DEV")).andExpect(jsonPath("$[0].status").value("NOVA"));
+                .andExpect(jsonPath("$[0].segmento").value("PROGRAMACAO")).andExpect(jsonPath("$[0].status").value("NOVA"));
         mvc.perform(get("/api/vagas?encerradas=true")).andExpect(jsonPath("$.length()").value(2));
         mvc.perform(get("/api/vagas?encerradas=true&segmento=QA")).andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].status").value("ENCERRADA"));
