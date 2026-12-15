@@ -45,6 +45,18 @@ class VagasEncerradasTest {
     }
 
     @Test
+    void cicloRodaACada8HorasEmSaoPaulo() throws Exception {
+        var s = ColetaAgendada.class.getMethod("diaria")
+                .getAnnotation(org.springframework.scheduling.annotation.Scheduled.class);
+        assertThat(s.cron()).isEqualTo("0 0 0/8 * * *");
+        assertThat(s.zone()).isEqualTo("America/Sao_Paulo");
+        var cron = org.springframework.scheduling.support.CronExpression.parse(s.cron());
+        var t = java.time.ZonedDateTime.of(2026, 1, 1, 0, 0, 0, 0, java.time.ZoneId.of("America/Sao_Paulo"));
+        assertThat(cron.next(t).getHour()).isEqualTo(8);
+        assertThat(cron.next(cron.next(t)).getHour()).isEqualTo(16);
+    }
+
+    @Test
     void gupyPeloStatusPelaDataEPeloLogin() {
         String amanha = LocalDate.now().plusDays(1).toString();
         assertThat(VagasEncerradas.gupy(new Resposta(200, gupy("published", amanha), null))).isEqualTo(Situacao.ABERTA);
@@ -101,6 +113,7 @@ class VagasEncerradasTest {
                 new Resposta(200, "{\"state\":\"closed\"}", null));
 
         assertThat(conferencia.conferir()).isEqualTo(1);
+        assertThat(conferencia.ultimasVerificadas()).isEqualTo(2);
 
         assertThat(repo.buscar(fechada.id()).orElseThrow().status()).isEqualTo(Status.ENCERRADA);
         assertThat(repo.etapas(fechada.id())).extracting(VagaRepository.Etapa::status)
