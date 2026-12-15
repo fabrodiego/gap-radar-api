@@ -1,5 +1,8 @@
 package dev.gutubir.radar.web;
 
+import dev.gutubir.radar.candidatura.Candidatura;
+import dev.gutubir.radar.candidatura.CandidaturaService;
+import dev.gutubir.radar.candidatura.MatchService;
 import dev.gutubir.radar.coleta.ColetaService;
 import dev.gutubir.radar.coleta.ImportadorManual;
 import dev.gutubir.radar.coleta.ResultadoColeta;
@@ -40,9 +43,12 @@ public class VagaController {
 
     /** A vaga com a faixa salarial (informada ou estimada), calculada na hora: muda junto com as regras. */
     public record VagaComSalario(@JsonUnwrapped Vaga vaga, Salario salario, List<VagaRepository.OutroSite> tambemEm,
-            java.time.Instant etapaDesde, List<String> estudando, String trilha, Segmento segmento) {}
+            java.time.Instant etapaDesde, List<String> estudando, String trilha, Segmento segmento,
+            List<MatchService.Resumo> match, List<Candidatura> candidaturas) {}
 
     private final VagaRepository repo;
+    private final MatchService matches;
+    private final CandidaturaService candidaturas;
     private final ColetaService coleta;
     private final ImportadorManual importador;
     private final EstimadorSalario salarios;
@@ -51,7 +57,10 @@ public class VagaController {
     private final VagasEncerradas encerradas;
 
     public VagaController(VagaRepository repo, ColetaService coleta, ImportadorManual importador,
-            EstimadorSalario salarios, PerfilService perfis, Etapas etapas, VagasEncerradas encerradas) {
+            EstimadorSalario salarios, PerfilService perfis, Etapas etapas, VagasEncerradas encerradas,
+            MatchService matches, CandidaturaService candidaturas) {
+        this.matches = matches;
+        this.candidaturas = candidaturas;
         this.etapas = etapas;
         this.encerradas = encerradas;
         this.salarios = salarios;
@@ -67,7 +76,10 @@ public class VagaController {
         var desde = repo.ultimaMudancaDeEtapa();
         Perfil perfil = perfilOuNull();
         var vagas = segmento == null ? repo.listar() : repo.listar(segmento);
-        return vagas.stream().map(v -> ver(v, sites.get(v.id()), desde.get(v.id()), perfil)).toList();
+        var skills = matches.skillsPorPessoa();
+        var cands = candidaturas.todas();
+        return vagas.stream().map(v -> ver(v, sites.get(v.id()), desde.get(v.id()), perfil, skills,
+                cands.getOrDefault(v.id(), List.of()))).toList();
     }
 
     /** Quantas vagas há em cada segmento. */
@@ -77,14 +89,18 @@ public class VagaController {
     }
 
     private VagaComSalario ver(Vaga v) {
-        return ver(v, repo.outrosSites().get(v.id()), repo.ultimaMudancaDeEtapa().get(v.id()), perfilOuNull());
+        return ver(v, repo.outrosSites().get(v.id()), repo.ultimaMudancaDeEtapa().get(v.id()), perfilOuNull(),
+                matches.skillsPorPessoa(), candidaturas.listar(v.id()));
     }
 
     private VagaComSalario ver(Vaga v, List<VagaRepository.OutroSite> sites, java.time.Instant etapaDesde,
-            Perfil perfil) {
+            Perfil perfil, java.util.Map<dev.gutubir.radar.pessoa.Pessoa, java.util.Set<String>> skills,
+            List<Candidatura> cands) {
         return new VagaComSalario(v, salarios.estimar(v), sites == null ? List.of() : sites, etapaDesde,
                 perfil == null ? List.of() : perfil.emEstudo(v.obrigatorias()), Trilha.de(v).chave(),
-                SegmentoClassifier.classificar(v.titulo(), v.descricao()));
+                SegmentoClassifier.classificar(v.titulo(), v.descricao()),
+                matches.detalhe(v, skills).stream().map(d -> new MatchService.Resumo(d.pessoa(), d.nota())).toList(),
+                cands);
     }
 
     private Perfil perfilOuNull() {
