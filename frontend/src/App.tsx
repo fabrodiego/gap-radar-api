@@ -96,17 +96,6 @@ function IdadeVaga({ publicadaEm, coletadaEm }: { publicadaEm: string | null; co
   )
 }
 
-/** Vaga aberta que vale uma candidatura: combina ou está quase lá, sem situação e sem ser velha. */
-function paraAplicarVaga(v: Vaga) {
-  return (
-    (v.faixa === 'COMBINA' || v.faixa === 'PARCIAL') &&
-    v.modelo !== 'exterior' &&
-    !emCandidatura(v.status) &&
-    !foraDaBusca(v.status) &&
-    !antiga(v)
-  )
-}
-
 const SEGMENTOS: { valor: Segmento | 'TODAS'; rotulo: string }[] = [
   { valor: 'TODAS', rotulo: 'Todas' },
   { valor: 'DEV', rotulo: 'Dev' },
@@ -131,6 +120,7 @@ function lerVisitaAnterior(): number | null {
 
 export default function App() {
   const [matchF, setMatchF] = useState<FiltroMatch>('todos')
+  const [filtrosAberto, setFiltrosAberto] = useState(false)
   const [segmento, setSegmento] = useState<Segmento | 'TODAS'>('TODAS')
   const [contagem, setContagem] = useState<Record<string, number>>({})
   const [aba, setAba] = useState<Aba>('vagas')
@@ -285,9 +275,9 @@ export default function App() {
     .sort((a, b) => new Date(b.etapaDesde ?? 0).getTime() - new Date(a.etapaDesde ?? 0).getTime() || dataParaOrdem(b) - dataParaOrdem(a))
   const porFaixa = (f: Faixa) => visiveis.filter((v) => (v.faixa ?? 'PARCIAL') === f)
   const combinamHoje = vagas.filter((v) => v.faixa === 'COMBINA' && hojeSP(v.coletadaEm) && !foraDaBusca(v.status)).length
-  const paraAplicar = vagas.filter(paraAplicarVaga).length
   const vagaAtual = vagas.find((v) => v.id === selecionada) ?? null
   const vagaPergunta = vagas.find((v) => v.id === perguntarSobre && !emCandidatura(v.status)) ?? null
+  const nFiltros = [local !== 'todos', fonte !== '', soNovas, soHoje, busca.trim() !== '', matchF !== 'todos'].filter(Boolean).length
   const filtrando = local !== 'todos' || fonte !== '' || soNovas || soHoje || busca.trim() !== ''
 
   function abrir(v: Vaga) {
@@ -414,16 +404,20 @@ export default function App() {
         </div>
         <nav className="abas" aria-label="Seções">
           <button className={aba === 'vagas' ? 'ativa' : ''} onClick={() => setAba('vagas')}>
-            Vagas
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="aba-icone"><path d="M4 7h16v12H4zM9 7V5h6v2"/></svg>
+            <span>Vagas</span>
           </button>
           <button className={aba === 'dashboard' ? 'ativa' : ''} onClick={() => setAba('dashboard')}>
-            Dashboard
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="aba-icone"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+            <span>Dashboard</span>
           </button>
           <button className={aba === 'relatorio' ? 'ativa' : ''} onClick={() => setAba('relatorio')}>
-            Relatório da semana
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="aba-icone"><path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/></svg>
+            <span>Relatório</span>
           </button>
           <button className={aba === 'perfis' ? 'ativa' : ''} onClick={() => setAba('perfis')}>
-            Perfis
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="aba-icone"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+            <span>Perfis</span>
           </button>
         </nav>
         <div className="acoes-topo">
@@ -453,7 +447,10 @@ export default function App() {
                     key={valor}
                     role="tab"
                     aria-selected={segmento === valor}
-                    onClick={() => setSegmento(valor)}
+                    onClick={(e) => {
+                      setSegmento(valor)
+                      e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' })
+                    }}
                   >
                     {rotulo}
                     {n !== undefined && <span className="badge">{n}</span>}
@@ -464,10 +461,10 @@ export default function App() {
             <div className="abertura">
               <h1>
                 {combinamHoje === 0
-                  ? 'Nenhuma vaga nova combinando hoje.'
+                  ? 'Nenhuma vaga nova hoje'
                   : combinamHoje === 1
-                    ? 'Uma vaga nova combina com você hoje.'
-                    : `${combinamHoje} vagas novas combinam com você hoje.`}
+                    ? '1 vaga nova hoje'
+                    : `${combinamHoje} vagas novas hoje`}
               </h1>
               {qtdNovas > 0 && (
                 <p className="novidades">
@@ -480,12 +477,20 @@ export default function App() {
               )}
               <FontesStatus
                 coleta={coleta}
-                paraAplicar={paraAplicar}
                 google={perfil?.googleConfigurado}
               />
             </div>
 
-            <div className="filtros">
+            <button
+              className="btn secundario filtros-botao"
+              aria-expanded={filtrosAberto}
+              aria-controls="painel-filtros"
+              onClick={() => setFiltrosAberto(!filtrosAberto)}
+            >
+              Filtros
+              {nFiltros > 0 && <span className="badge" aria-label={`${nFiltros} ativos`}>{nFiltros}</span>}
+            </button>
+            <div className={`filtros ${filtrosAberto ? '' : 'recolhido'}`} id="painel-filtros">
               <input
                 type="search"
                 placeholder="Filtrar por cargo, empresa, cidade ou tecnologia"
@@ -744,12 +749,10 @@ export function rotuloStatus(s: Vaga['status']) {
  */
 function FontesStatus({
   coleta,
-  paraAplicar,
   ia,
   google,
 }: {
   coleta: ResultadoColeta | null
-  paraAplicar: number
   ia?: boolean
   google?: boolean
 }) {
@@ -761,9 +764,7 @@ function FontesStatus({
   return (
     <div className="fontes">
       <p className="fontes-resumo">
-        <strong>{paraAplicar}</strong> {paraAplicar === 1 ? 'vaga para você aplicar' : 'vagas para você aplicar'}
-        {' · '}
-        {coleta ? `última busca ${quando}` : 'nenhuma busca feita desde que o Radar abriu'}
+        {coleta ? `Última busca ${quando}` : 'Nenhuma busca desde que o Radar abriu'}
         {falhas.length > 0 && (
           <span className="fonte falhou" title={falhas.map(([f, msg]) => `${f}: ${msg}`).join('\n')}>
             {falhas.length === 1 ? `${falhas[0][0]} falhou` : `${falhas.length} fontes falharam`}

@@ -83,21 +83,32 @@ export function MatchCandidaturas({ vaga, onMudou }: { vaga: Vaga; onMudou: (v: 
               <p className="nota">
                 {c ? (c.status === 'CONCLUIDA' ? 'Candidatura concluída' : 'Candidatura iniciada') : 'Não candidatou'}
               </p>
+            </div>
+          )
+        })}
+      </div>
+      <div className="barra-acoes" role="group" aria-label="Ações da candidatura">
+        {PESSOAS.map((p) => {
+          const c = cands.find((x) => x.pessoa === p)
+          return (
+            <div key={p} className="barra-pessoa">
+              <span className="barra-nome">{nome(p)}</span>
               {!c && (
                 <button className="btn secundario" disabled={ocupado !== null} onClick={() => agir(p, 'iniciar')}>
-                  {ocupado === p + 'iniciar' ? 'Gerando PDF…' : `Iniciar como ${nome(p)}`}
+                  {ocupado === p + 'iniciar' ? 'Gerando PDF…' : 'Iniciar'}
                 </button>
               )}
               {c && (
-                <a className="link" href={`/api/vagas/${vaga.id}/candidaturas/${p}/pdf`} target="_blank" rel="noreferrer">
-                  Baixar PDF ATS
+                <a className="btn secundario" href={`/api/vagas/${vaga.id}/candidaturas/${p}/pdf`} target="_blank" rel="noreferrer">
+                  PDF ATS
                 </a>
               )}
               {c?.status === 'INICIADA' && (
                 <button className="btn primario" disabled={ocupado !== null} onClick={() => agir(p, 'concluir')}>
-                  Concluir ({nome(p)})
+                  Concluir
                 </button>
               )}
+              {c?.status === 'CONCLUIDA' && <span className="barra-ok">Concluída</span>}
             </div>
           )
         })}
