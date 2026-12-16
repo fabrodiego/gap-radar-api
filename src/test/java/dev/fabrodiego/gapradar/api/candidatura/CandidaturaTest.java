@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 class CandidaturaTest {
 
+    javax.sql.DataSource ds;
     PessoaService pessoas;
     VagaRepository vagas;
     MatchService match;
@@ -37,7 +38,7 @@ class CandidaturaTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        var ds = BancoDeTeste.novo();
+        ds = BancoDeTeste.novo();
         GithubRepos fake = u -> new GithubRepos.Resumo(java.util.List.of(), java.util.List.of());
         pessoas = new PessoaService(ds, fake);
         vagas = new VagaRepository(ds);
@@ -136,5 +137,29 @@ class CandidaturaTest {
         assertThat(d.topGaps().get(Pessoa.RAFAEL)).hasSize(4);
         assertThat(d.candidaturas().get(Pessoa.DIEGO)).isEqualTo(new DashboardService.Contagem(1, 1));
         assertThat(d.candidaturas().get(Pessoa.RAFAEL)).isEqualTo(new DashboardService.Contagem(0, 0));
+    }
+
+    @Test
+    void dashboardRecortaPorSegmentoETrazGapsDeCadaSegmento() {
+        var dados = VagasDeTeste.comSegmento(VagasDeTeste.nova("gupy", "Engenheiro de Dados", "Beta", "Palhoça", "SC",
+                "remoto", "https://x.gupy.io/job/2", "Python, SQL e Airflow", Instant.now()),
+                dev.fabrodiego.gapradar.api.vaga.Segmento.DADOS);
+        VagasDeTeste.inserir(ds, dados);
+        var todos = new DashboardService(vagas, match, service).montar(7);
+        assertThat(todos.segmento()).isNull();
+        assertThat(todos.gapsPorSegmento()).containsKeys(dev.fabrodiego.gapradar.api.vaga.Segmento.PROGRAMACAO,
+                dev.fabrodiego.gapradar.api.vaga.Segmento.DADOS);
+        assertThat(todos.gapsPorSegmento().get(dev.fabrodiego.gapradar.api.vaga.Segmento.PROGRAMACAO)
+                .get(Pessoa.DIEGO)).extracting(DashboardService.Gap::skill).containsExactly("kubernetes");
+
+        var soDados = new DashboardService(vagas, match, service).montar(7,
+                dev.fabrodiego.gapradar.api.vaga.Segmento.DADOS);
+        assertThat(soDados.segmento()).isEqualTo(dev.fabrodiego.gapradar.api.vaga.Segmento.DADOS);
+        assertThat(soDados.vagasPorSegmento()).extracting(DashboardService.SegmentoTotal::segmento)
+                .containsExactly(dev.fabrodiego.gapradar.api.vaga.Segmento.DADOS);
+        assertThat(soDados.topGaps().get(Pessoa.DIEGO)).extracting(DashboardService.Gap::skill)
+                .doesNotContain("kubernetes");
+        // gaps por segmento não dependem do recorte
+        assertThat(soDados.gapsPorSegmento()).isEqualTo(todos.gapsPorSegmento());
     }
 }

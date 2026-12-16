@@ -8,7 +8,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
  * Banco H2 em modo PostgreSQL, novo a cada chamada. O schema {@code coleta} (do collector) é uma fixture com a
- * tabela vaga do contrato; o schema {@code app} vem das migrations do Flyway, como em produção.
+ * tabelas vaga e requisito do contrato; o schema {@code app} vem das migrations do Flyway, como em produção.
  */
 public final class BancoDeTeste {
 
@@ -26,6 +26,10 @@ public final class BancoDeTeste {
                       coletada_em BIGINT NOT NULL, obrigatorias TEXT, desejaveis TEXT, segmento TEXT NOT NULL,
                       chave TEXT, tambem_em TEXT, aberta BOOLEAN NOT NULL DEFAULT TRUE, encerrada_em BIGINT,
                       conferida_em BIGINT)""");
+            st.execute("""
+                    CREATE TABLE coleta.requisito (
+                      vaga_id TEXT NOT NULL, skill TEXT NOT NULL, tipo TEXT NOT NULL, segmento TEXT NOT NULL,
+                      visto_em BIGINT NOT NULL, encerrada_em BIGINT, PRIMARY KEY (vaga_id, skill, tipo))""");
         } catch (SQLException e) {
             throw new IllegalStateException(e);
         }
