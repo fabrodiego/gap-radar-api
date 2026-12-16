@@ -12,7 +12,10 @@ env:
   NAMESPACE: gap-radar-api
   DEPLOYMENT: gap-radar-api
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
   build-e-deploy:
+    needs: ci
     runs-on: [self-hosted, gap-radar-api]
     steps:
       - uses: actions/checkout@v5
