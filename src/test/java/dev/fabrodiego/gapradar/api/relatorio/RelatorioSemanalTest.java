@@ -73,4 +73,17 @@ class RelatorioSemanalTest {
         assertThat(r.evolucao().get(7).total()).isEqualTo(4);
         assertThat(r.evolucao().get(5).total()).isEqualTo(1);
     }
+
+    @Test
+    void relatorioPorSegmento() {
+        List<Vaga> todas = new java.util.ArrayList<>(vagas);
+        todas.add(new Vaga("dados1", "gupy", "Engenheiro de Dados", "E", "", "", "remoto", "https://x/d", "", null,
+                Instant.parse("2026-11-24T10:00:00Z"), List.of("SQL", "Python"), List.of(), Faixa.FORA,
+                List.of("SQL", "Python"), Status.NOVA, Segmento.DADOS, true));
+        Relatorio dados = RelatorioSemanal.gerar(LocalDate.parse("2026-11-23"), todas, perfil, Segmento.DADOS);
+        assertThat(dados.totalVagas()).isEqualTo(1);
+        assertThat(dados.ranking()).extracting(ContagemTech::tecnologia).containsExactlyInAnyOrder("SQL", "Python");
+        Relatorio prog = RelatorioSemanal.gerar(LocalDate.parse("2026-11-23"), todas, perfil, Segmento.PROGRAMACAO);
+        assertThat(prog.totalVagas()).isEqualTo(4);
+    }
 }

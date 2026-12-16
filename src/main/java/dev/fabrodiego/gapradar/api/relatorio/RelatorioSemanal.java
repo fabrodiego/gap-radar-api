@@ -2,6 +2,7 @@ package dev.fabrodiego.gapradar.api.relatorio;
 
 import dev.fabrodiego.gapradar.api.perfil.Perfil;
 import dev.fabrodiego.gapradar.api.vaga.Faixa;
+import dev.fabrodiego.gapradar.api.vaga.Segmento;
 import dev.fabrodiego.gapradar.api.vaga.Trilha;
 import dev.fabrodiego.gapradar.api.vaga.Vaga;
 import java.time.Instant;
@@ -62,7 +63,15 @@ public final class RelatorioSemanal {
 
     /** Cada trilha tem o seu relatório: o ranking de tecnologias de DevOps não se mistura com o de desenvolvimento. */
     public static Relatorio gerar(LocalDate segunda, List<Vaga> todasAsVagas, Perfil perfil, Trilha trilha) {
-        List<Vaga> todas = todasAsVagas.stream().filter(v -> Trilha.de(v) == trilha).toList();
+        return gerarDe(segunda, todasAsVagas.stream().filter(v -> Trilha.de(v) == trilha).toList(), perfil);
+    }
+
+    /** Relatório de um segmento só (Programação, Dados, QA...): ranking, gaps e evolução daquele recorte. */
+    public static Relatorio gerar(LocalDate segunda, List<Vaga> todasAsVagas, Perfil perfil, Segmento segmento) {
+        return gerarDe(segunda, todasAsVagas.stream().filter(v -> v.segmento() == segmento).toList(), perfil);
+    }
+
+    private static Relatorio gerarDe(LocalDate segunda, List<Vaga> todas, Perfil perfil) {
         List<Vaga> daSemana = daSemana(todas, segunda);
 
         Map<String, Integer> contagem = new HashMap<>();

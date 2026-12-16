@@ -19,12 +19,16 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
-/** Números do painel: vagas coletadas nos últimos N dias, match por pessoa, gaps de skills e candidaturas. */
+/**
+ * Números do painel: vagas coletadas nos últimos N dias, match por pessoa, gaps de skills e candidaturas.
+ * Com {@code segmento}, tudo é recortado nele; {@code gapsPorSegmento} sempre traz os gaps de cada segmento.
+ */
 @Service
 public class DashboardService {
 
     static final int NOTA_MATCH = 60;
     static final int TOP_GAPS = 10;
+    static final int TOP_GAPS_SEGMENTO = 5;
     private static final ZoneId ZONA = ZoneId.of("America/Sao_Paulo");
 
     public record SegmentoTotal(Segmento segmento, long total) {}
@@ -37,7 +41,8 @@ public class DashboardService {
 
     public record MatchTotais(long DIEGO, long RAFAEL, long AMBOS, long NENHUM) {}
 
-    public record Dashboard(List<SegmentoTotal> vagasPorSegmento, MatchTotais match, Map<Pessoa, List<Gap>> topGaps,
+    public record Dashboard(Segmento segmento, List<SegmentoTotal> vagasPorSegmento, MatchTotais match,
+            Map<Pessoa, List<Gap>> topGaps, Map<Segmento, Map<Pessoa, List<Gap>>> gapsPorSegmento,
             Map<Pessoa, Contagem> candidaturas, List<DiaTotal> novasPorDia) {}
 
     private final VagaRepository vagas;
@@ -51,14 +56,21 @@ public class DashboardService {
     }
 
     public Dashboard montar(int dias) {
-        return montar(dias, Instant.now());
+        return montar(dias, null);
     }
 
-    Dashboard montar(int dias, Instant agora) {
+    public Dashboard montar(int dias, Segmento segmento) {
+        return montar(dias, segmento, Instant.now());
+    }
+
+    Dashboard montar(int dias, Segmento segmento, Instant agora) {
         int n = Math.max(1, Math.min(dias, 365));
         LocalDate hoje = agora.atZone(ZONA).toLocalDate();
         LocalDate primeiro = hoje.minusDays(n - 1L);
-        List<Vaga> doPeriodo = vagas.coletadasEntre(primeiro.atStartOfDay(ZONA).toInstant(), agora.plusSeconds(1));
+        List<Vaga> todasDoPeriodo = vagas.coletadasEntre(primeiro.atStartOfDay(ZONA).toInstant(),
+                agora.plusSeconds(1));
+        List<Vaga> doPeriodo = segmento == null ? todasDoPeriodo
+                : todasDoPeriodo.stream().filter(v -> v.segmento() == segmento).toList();
 
         Map<Segmento, Long> porSegmento = new EnumMap<>(Segmento.class);
         Map<LocalDate, Long> porDia = new HashMap<>();
@@ -80,13 +92,24 @@ public class DashboardService {
         for (Pessoa p : Pessoa.values()) {
             faltas.put(p, new HashMap<>());
         }
-        for (Vaga v : doPeriodo) {
+        Map<Segmento, Map<Pessoa, Map<String, Long>>> faltasSeg = new EnumMap<>(Segmento.class);
+        for (Vaga v : todasDoPeriodo) {
+            boolean conta = segmento == null || v.segmento() == segmento;
             boolean d = false, r = false;
             for (var det : match.detalhe(v, skills)) {
+                var porSeg = faltasSeg.computeIfAbsent(v.segmento(), k -> new EnumMap<>(Pessoa.class))
+                        .computeIfAbsent(det.pessoa(), k -> new HashMap<>());
+                det.faltam().forEach(s -> porSeg.merge(s, 1L, Long::sum));
+                if (!conta) {
+                    continue;
+                }
                 boolean bate = det.nota() >= NOTA_MATCH;
                 d |= bate && det.pessoa() == Pessoa.DIEGO;
                 r |= bate && det.pessoa() == Pessoa.RAFAEL;
                 det.faltam().forEach(s -> faltas.get(det.pessoa()).merge(s, 1L, Long::sum));
+            }
+            if (!conta) {
+                continue;
             }
             diego += d ? 1 : 0;
             rafael += r ? 1 : 0;
@@ -94,10 +117,13 @@ public class DashboardService {
             nenhum += !d && !r ? 1 : 0;
         }
         Map<Pessoa, List<Gap>> topGaps = new LinkedHashMap<>();
-        faltas.forEach((p, m) -> topGaps.put(p, m.entrySet().stream()
-                .map(e -> new Gap(e.getKey(), e.getValue()))
-                .sorted(Comparator.comparingLong(Gap::vagas).reversed().thenComparing(Gap::skill))
-                .limit(TOP_GAPS).toList()));
+        faltas.forEach((p, m) -> topGaps.put(p, top(m, TOP_GAPS)));
+        Map<Segmento, Map<Pessoa, List<Gap>>> gapsPorSegmento = new EnumMap<>(Segmento.class);
+        faltasSeg.forEach((sg, porPessoa) -> {
+            Map<Pessoa, List<Gap>> m = new EnumMap<>(Pessoa.class);
+            porPessoa.forEach((p, f) -> m.put(p, top(f, TOP_GAPS_SEGMENTO)));
+            gapsPorSegmento.put(sg, m);
+        });
 
         Set<String> ids = doPeriodo.stream().map(Vaga::id).collect(Collectors.toSet());
         Map<Pessoa, long[]> cont = new EnumMap<>(Pessoa.class);
@@ -115,7 +141,14 @@ public class DashboardService {
         Map<Pessoa, Contagem> candidaturasPorPessoa = new LinkedHashMap<>();
         cont.forEach((p, c) -> candidaturasPorPessoa.put(p, new Contagem(c[0], c[1])));
 
-        return new Dashboard(segmentos, new MatchTotais(diego, rafael, ambos, nenhum), topGaps,
-                candidaturasPorPessoa, dia);
+        return new Dashboard(segmento, segmentos, new MatchTotais(diego, rafael, ambos, nenhum), topGaps,
+                gapsPorSegmento, candidaturasPorPessoa, dia);
+    }
+
+    private static List<Gap> top(Map<String, Long> faltas, int limite) {
+        return faltas.entrySet().stream()
+                .map(e -> new Gap(e.getKey(), e.getValue()))
+                .sorted(Comparator.comparingLong(Gap::vagas).reversed().thenComparing(Gap::skill))
+                .limit(limite).toList();
     }
 }

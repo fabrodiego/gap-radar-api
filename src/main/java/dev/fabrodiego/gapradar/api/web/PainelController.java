@@ -3,6 +3,7 @@ package dev.fabrodiego.gapradar.api.web;
 import dev.fabrodiego.gapradar.api.perfil.PerfilService;
 import dev.fabrodiego.gapradar.api.relatorio.Relatorio;
 import dev.fabrodiego.gapradar.api.relatorio.RelatorioSemanal;
+import dev.fabrodiego.gapradar.api.vaga.Segmento;
 import dev.fabrodiego.gapradar.api.vaga.Trilha;
 import dev.fabrodiego.gapradar.api.vaga.VagaRepository;
 import java.time.LocalDate;
@@ -55,8 +56,13 @@ public class PainelController {
 
     @GetMapping("/relatorio")
     public Relatorio relatorio(@RequestParam(required = false) LocalDate semana,
-            @RequestParam(required = false, defaultValue = "dev") String trilha) {
+            @RequestParam(required = false, defaultValue = "dev") String trilha,
+            @RequestParam(required = false) Segmento segmento) {
         LocalDate dia = semana == null ? LocalDate.now(ZoneId.of("America/Sao_Paulo")) : semana;
+        if (segmento != null) {
+            // o segmento já separa as áreas: a trilha não recorta de novo
+            return RelatorioSemanal.gerar(RelatorioSemanal.segundaDe(dia), repo.listar(), perfis.atual(), segmento);
+        }
         Trilha t = "devops".equalsIgnoreCase(trilha) ? Trilha.DEVOPS : Trilha.DEV;
         return RelatorioSemanal.gerar(RelatorioSemanal.segundaDe(dia), repo.listar(), perfis.atual(), t);
     }
