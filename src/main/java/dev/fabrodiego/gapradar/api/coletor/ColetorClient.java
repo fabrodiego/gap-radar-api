@@ -8,7 +8,10 @@ public interface ColetorClient {
     /** POST /internal/coletar: 202 com {execucaoId}; 409 (já há uma rodando) vira {@link ColetorException}. */
     Map<String, Object> coletar();
 
-    /** GET /internal/execucoes/ultima: {id, inicio, fim, origem, novas, verificadas, encerradas, erros, rodando}. */
+    /**
+     * GET /internal/execucoes/ultima: {id, inicio, fim, origem, novas, verificadas, encerradas, erros, rodando,
+     * proximaEm}. Sem nenhuma execução ainda, vem só {rodando, proximaEm}.
+     */
     Map<String, Object> ultimaExecucao();
 
     /** POST /internal/importar: a "Colar vaga". Devolve {id} da vaga criada. */

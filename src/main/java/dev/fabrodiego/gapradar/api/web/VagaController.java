@@ -124,7 +124,10 @@ public class VagaController {
         return ResponseEntity.accepted().body(coletor.coletar());
     }
 
-    /** A última execução do collector ({@code rodando} diz se ainda está coletando); 204 se nunca rodou. */
+    /**
+     * A última execução do collector ({@code rodando} diz se ainda está coletando) e {@code proximaEm}, a próxima
+     * coleta agendada em epoch milissegundos. Sem nenhuma execução ainda, vem só {@code rodando} e {@code proximaEm}.
+     */
     @GetMapping({"/coletar/ultima", "/coleta/status"})
     public ResponseEntity<Map<String, Object>> ultimaColeta() {
         try {
