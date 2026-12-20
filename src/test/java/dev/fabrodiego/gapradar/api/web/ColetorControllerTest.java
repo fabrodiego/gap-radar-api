@@ -27,10 +27,13 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 /** Os endpoints de coleta repassam para o collector (aqui, um fake); a lista e o PATCH leem o banco. */
 class ColetorControllerTest {
 
+    static final long PROXIMA = 1_797_490_800_000L;
+
     static class FakeColetor implements ColetorClient {
         boolean rodando;
         String idImportado;
         boolean semExecucao;
+        boolean nuncaRodou;
 
         @Override
         public Map<String, Object> coletar() {
@@ -46,7 +49,10 @@ class ColetorControllerTest {
             if (semExecucao) {
                 throw new ColetorException(404, "sem execução");
             }
-            return Map.of("id", 7, "novas", 3, "rodando", rodando);
+            if (nuncaRodou) {
+                return Map.of("rodando", rodando, "proximaEm", PROXIMA);
+            }
+            return Map.of("id", 7, "novas", 3, "rodando", rodando, "proximaEm", PROXIMA);
         }
 
         @Override
@@ -90,6 +96,14 @@ class ColetorControllerTest {
         mvc.perform(get("/api/versao")).andExpect(jsonPath("$.coletando").value(false));
         coletor.semExecucao = true;
         mvc.perform(get("/api/coleta/status")).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void statusRepassaAProximaColetaMesmoSemExecucaoAnterior() throws Exception {
+        mvc.perform(get("/api/coletar/ultima")).andExpect(jsonPath("$.proximaEm").value(PROXIMA));
+        coletor.nuncaRodou = true;
+        mvc.perform(get("/api/coletar/ultima")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.proximaEm").value(PROXIMA)).andExpect(jsonPath("$.id").doesNotExist());
     }
 
     @Test
